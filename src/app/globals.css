@@ -1,46 +1,30 @@
 @import "tailwindcss";
 
 :root {
-  color-scheme: light dark;
-  --paper: #f6f7f3;
+  color-scheme: light;
+  --paper: #fcfaf5;
   --surface: #ffffff;
-  --paper-elevated: #eceee7;
-  --border: #dfe4da;
-  --border-strong: #c9d1c2;
-  --ink: #161d1a;
-  --muted: #55615c;
-  --leaf: #235c41;
-  --leaf-hover: #1b4a34;
-  --leaf-soft: #e6f0ea;
-  --leaf-ink: #f6f7f3;
-  --lion: #9a4d17;
-  --rabbit: #2a569c;
-  --plum: #69468a;
+  --paper-elevated: #f5f2ec;
+  --border: rgba(22, 24, 29, 0.09);
+  --border-strong: rgba(22, 24, 29, 0.16);
+  --ink: #16181d;
+  --muted: #60636b;
+  --accent: #16181d;
+  --accent-hover: #2a2d36;
+  --accent-soft: #f2f0eb;
+  --accent-ink: #ffffff;
+  --brand: #a64632;
+  --brand-hover: #8a3726;
+  --lion: #9a5b1e;
+  --lion-wash: #fbf3eb;
+  --rabbit: #2f5a96;
+  --rabbit-wash: #f1f5fb;
+  --plum: #6d4c8c;
+  --plum-wash: #f5f1fa;
+  --narrator-wash: #fbf8ef;
   --danger: #9e2a2b;
-  --shadow-card: 0 1px 2px rgba(22, 29, 26, 0.04), 0 8px 24px -12px rgba(22, 29, 26, 0.1);
-  --shadow-dock: 0 -4px 20px -8px rgba(22, 29, 26, 0.08);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #111815;
-    --surface: #18211d;
-    --paper-elevated: #1f2b26;
-    --border: #27352f;
-    --border-strong: #384a42;
-    --ink: #edf0ec;
-    --muted: #9ba7a1;
-    --leaf: #7bc4a0;
-    --leaf-hover: #92d0b1;
-    --leaf-soft: #1d3328;
-    --leaf-ink: #0f1713;
-    --lion: #e5a06a;
-    --rabbit: #8fb4ee;
-    --plum: #c3a3e0;
-    --danger: #f08c8d;
-    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.25), 0 12px 28px -12px rgba(0, 0, 0, 0.45);
-    --shadow-dock: 0 -6px 24px -8px rgba(0, 0, 0, 0.4);
-  }
+  --shadow-card: 0 1px 2px rgba(22, 24, 29, 0.04), 0 18px 48px -20px rgba(22, 24, 29, 0.12);
+  --shadow-dock: 0 -4px 20px -10px rgba(22, 24, 29, 0.08);
 }
 
 @theme inline {
@@ -51,10 +35,12 @@
   --color-border-strong: var(--border-strong);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
-  --color-leaf: var(--leaf);
-  --color-leaf-hover: var(--leaf-hover);
-  --color-leaf-soft: var(--leaf-soft);
-  --color-leaf-ink: var(--leaf-ink);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-ink);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
   --color-lion: var(--lion);
   --color-rabbit: var(--rabbit);
   --color-plum: var(--plum);
@@ -70,7 +56,15 @@ html {
 }
 
 body {
-  background: var(--paper);
+  min-height: 100%;
+  background: linear-gradient(
+    180deg,
+    #fffcf6 0%,
+    #fbf5ec 42%,
+    #f6eff0 74%,
+    #f1eff6 100%
+  );
+  background-attachment: fixed;
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: 16px;
@@ -80,13 +74,13 @@ body {
 }
 
 ::selection {
-  background: var(--leaf-soft);
+  background: #f2e4df;
   color: var(--ink);
 }
 
 input,
 textarea {
-  caret-color: var(--leaf);
+  caret-color: var(--ink);
 }
 
 button,
@@ -95,7 +89,7 @@ a {
 }
 
 :focus-visible {
-  outline: 2px solid var(--leaf);
+  outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
 

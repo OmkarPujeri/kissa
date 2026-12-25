@@ -12,6 +12,13 @@ interface ScriptViewProps {
   onSelectSegment: (index: number) => void;
 }
 
+const WASH_VAR: Record<string, string> = {
+  ink: "var(--narrator-wash)",
+  lion: "var(--lion-wash)",
+  rabbit: "var(--rabbit-wash)",
+  plum: "var(--plum-wash)",
+};
+
 export function ScriptView({
   characters,
   segments,
@@ -22,12 +29,16 @@ export function ScriptView({
   const activeLineRef = useRef<HTMLButtonElement | null>(null);
 
   const characterMeta = useMemo(() => {
-    const map = new Map<string, { name: string; colorVar: string }>();
+    const map = new Map<string, { name: string; colorVar: string; washVar: string }>();
     let nonNarratorIdx = 0;
     for (const c of characters) {
       const color = resolveCharacterColor(c, nonNarratorIdx);
       if (c.id !== "narrator") nonNarratorIdx++;
-      map.set(c.id, { name: c.name, colorVar: COLOR_VAR[color] });
+      map.set(c.id, {
+        name: c.name,
+        colorVar: COLOR_VAR[color],
+        washVar: WASH_VAR[color] ?? "var(--narrator-wash)",
+      });
     }
     return map;
   }, [characters]);
@@ -53,6 +64,7 @@ export function ScriptView({
           const meta = characterMeta.get(seg.speakerId) ?? {
             name: seg.speakerId,
             colorVar: "var(--ink)",
+            washVar: "var(--narrator-wash)",
           };
           const isCurrent = i === currentIndex;
           const isPast = i < currentIndex;
@@ -64,13 +76,16 @@ export function ScriptView({
               type="button"
               onClick={() => onSelectSegment(i)}
               aria-current={isCurrent ? "true" : undefined}
+              style={{
+                backgroundColor: isCurrent ? meta.washVar : undefined,
+              }}
               className={[
                 "scroll-mt-24 scroll-mb-36 w-full text-left rounded-xl px-4 py-3.5 border transition-colors min-h-[44px] cursor-pointer",
                 isCurrent
-                  ? "bg-paper border-border-strong opacity-100"
+                  ? "border-border-strong opacity-100"
                   : isPast
-                    ? "bg-transparent border-transparent opacity-65 hover:opacity-95 hover:bg-paper/60"
-                    : "bg-transparent border-transparent opacity-80 hover:opacity-100 hover:bg-paper/60",
+                    ? "bg-transparent border-transparent opacity-65 hover:opacity-95 hover:bg-paper-elevated/60"
+                    : "bg-transparent border-transparent opacity-85 hover:opacity-100 hover:bg-paper-elevated/60",
               ].join(" ")}
             >
               <span className="flex items-center justify-between gap-3 mb-1.5">

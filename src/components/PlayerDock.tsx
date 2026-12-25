@@ -48,7 +48,7 @@ export function PlayerDock({
     >
       <div className="h-[2px] w-full bg-paper-elevated" aria-hidden="true">
         <div
-          className="h-full bg-leaf transition-[width] duration-300"
+          className="h-full bg-brand transition-[width] duration-300"
           style={{ width: `${progressPct}%` }}
         />
       </div>
@@ -78,10 +78,10 @@ export function PlayerDock({
               type="button"
               onClick={onTogglePlay}
               aria-label={isBusy ? "Pause story" : status === "ended" ? "Replay story" : "Play story"}
-              className="w-12 h-12 rounded-full bg-leaf text-leaf-ink flex items-center justify-center hover:bg-leaf-hover transition-colors cursor-pointer"
+              className="w-12 h-12 rounded-full bg-accent text-accent-ink flex items-center justify-center hover:bg-accent-hover transition-colors cursor-pointer"
             >
               {status === "loading" ? (
-                <span className="w-4 h-4 rounded-full border-2 border-leaf-ink border-t-transparent animate-spin" aria-hidden="true" />
+                <span className="w-4 h-4 rounded-full border-2 border-accent-ink border-t-transparent animate-spin" aria-hidden="true" />
               ) : isBusy ? (
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                   <rect x="6" y="5" width="4" height="14" rx="1" />

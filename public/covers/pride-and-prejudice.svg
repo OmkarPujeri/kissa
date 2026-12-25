@@ -52,8 +52,8 @@
   <circle cx="206" cy="300" r="2.5" fill="#F4C95D" opacity="0.85"/>
 
   <!-- Title & optional native script subtitle -->
-  <text x="206" y="366" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="31" font-weight="400" letter-spacing="-0.3" fill="#F6F0E4">Pride and</text>
-  <text x="206" y="404" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="31" font-weight="400" letter-spacing="-0.3" fill="#F6F0E4">Prejudice</text>
+  <text x="206" y="366" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="27" font-weight="400" letter-spacing="-0.3" fill="#F6F0E4">Pride and</text>
+  <text x="206" y="400" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="27" font-weight="400" letter-spacing="-0.3" fill="#F6F0E4">Prejudice</text>
   
 
   <!-- Bottom author colophon -->

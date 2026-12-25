@@ -11,24 +11,21 @@ function slugifyTitle(title: string): string {
 }
 
 export function formatMemoryCardText(card: MemoryCardData): string {
-  const lines: string[] = [
-    `Kissa Memory Card — ${card.storyTitle}`,
-    "",
-  ];
+  const lines: string[] = [`Kissa Memory Card: ${card.storyTitle}`, ""];
 
   if (card.remembered.length > 0) {
-    lines.push("What I remembered:");
-    for (const item of card.remembered) lines.push(`✓ ${item}`);
+    lines.push("Remembered:");
+    for (const item of card.remembered) lines.push(`- ${item}`);
     lines.push("");
   }
 
   if (card.missed.length > 0) {
-    lines.push("Worth revisiting:");
-    for (const item of card.missed) lines.push(`• ${item}`);
+    lines.push("To revisit:");
+    for (const item of card.missed) lines.push(`- ${item}`);
     lines.push("");
   }
 
-  lines.push("Listened & recalled on Kissa — https://kissa-sarvam.vercel.app");
+  lines.push("Listened & recalled on Kissa (https://kissa-sarvam.vercel.app)");
   return lines.join("\n");
 }
 
@@ -72,49 +69,47 @@ function drawRoundedRect(
   ctx.closePath();
 }
 
+/**
+ * Exports the Memory Card as a warm cotton-paper archival bookplate resting
+ * on a deep midnight studio mat — matching the in-app MemoryCard component.
+ */
 export function downloadMemoryCardPng(card: MemoryCardData): boolean {
   if (typeof document === "undefined") return false;
 
   const width = 1080;
-  const padX = 76;
-  const contentWidth = width - padX * 2;
+  const outerPad = 56;
+  const cardPadX = 68;
+  const cardWidth = width - outerPad * 2;
+  const textWidth = cardWidth - cardPadX * 2;
 
   const measureCanvas = document.createElement("canvas");
   const mctx = measureCanvas.getContext("2d");
   if (!mctx) return false;
 
-  // Measure title lines
-  mctx.font = "700 52px Georgia, serif";
-  const titleLines = wrapText(mctx, card.storyTitle, contentWidth);
+  mctx.font = "400 54px Georgia, serif";
+  const titleLines = wrapText(mctx, card.storyTitle, textWidth - 180);
 
   const rememberedItems =
     card.remembered.length > 0
       ? card.remembered
-      : ["Revisit the chapter highlights below to lock them in."];
+      : ["No points matched yet. Revisit the chapter to lock them in."];
   const missedItems = card.missed;
 
   mctx.font = "400 28px system-ui, -apple-system, sans-serif";
-  const rememberedWrapped = rememberedItems.map((t) => wrapText(mctx, t, contentWidth - 88));
-  const missedWrapped = missedItems.map((t) => wrapText(mctx, t, contentWidth - 88));
+  const rememberedWrapped = rememberedItems.map((t) => wrapText(mctx, t, textWidth - 34));
+  const missedWrapped = missedItems.map((t) => wrapText(mctx, t, textWidth - 34));
 
-  const lineHeight = 40;
+  const lineH = 42;
   const itemGap = 18;
+  const listHeight = (wrapped: string[][]) =>
+    wrapped.reduce((acc, lines, idx) => acc + lines.length * lineH + (idx > 0 ? itemGap : 0), 0);
 
-  const calcBoxHeight = (wrapped: string[][]) => {
-    const inner = wrapped.reduce((acc, lines, idx) => {
-      return acc + lines.length * lineHeight + (idx > 0 ? itemGap : 0);
-    }, 0);
-    return 76 + inner + 32;
-  };
-
-  const remBoxH = calcBoxHeight(rememberedWrapped);
-  const missBoxH = missedWrapped.length > 0 ? calcBoxHeight(missedWrapped) : 0;
-
-  const titleHeight = titleLines.length * 64;
-  const totalHeight = Math.max(
-    860,
-    84 + 44 + 28 + titleHeight + 48 + remBoxH + (missBoxH > 0 ? 32 + missBoxH : 64) + 120,
-  );
+  const headerH = Math.max(92, titleLines.length * 64 + 24);
+  const remSectionH = 52 + listHeight(rememberedWrapped) + 38;
+  const missSectionH =
+    missedWrapped.length > 0 ? 52 + listHeight(missedWrapped) + 38 : 68;
+  const cardHeight = Math.max(700, 68 + headerH + 36 + remSectionH + missSectionH + 92);
+  const totalHeight = cardHeight + outerPad * 2;
 
   const canvas = document.createElement("canvas");
   canvas.width = width;
@@ -122,33 +117,41 @@ export function downloadMemoryCardPng(card: MemoryCardData): boolean {
   const ctx = canvas.getContext("2d");
   if (!ctx) return false;
 
-  // Dark-stage background with subtle warm gold & cool blue glow
+  // Midnight studio mat
   ctx.fillStyle = "#08111E";
   ctx.fillRect(0, 0, width, totalHeight);
 
-  const goldGlow = ctx.createRadialGradient(width * 0.86, 110, 20, width * 0.86, 110, 480);
-  goldGlow.addColorStop(0, "rgba(244, 201, 93, 0.22)");
-  goldGlow.addColorStop(1, "rgba(244, 201, 93, 0)");
-  ctx.fillStyle = goldGlow;
-  ctx.fillRect(0, 0, width, totalHeight);
+  // Soft card drop shadow
+  ctx.save();
+  ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
+  ctx.shadowBlur = 44;
+  ctx.shadowOffsetY = 18;
+  drawRoundedRect(ctx, outerPad, outerPad, cardWidth, cardHeight, 24);
+  ctx.fillStyle = "#F6F1E7";
+  ctx.fill();
+  ctx.restore();
 
-  const blueGlow = ctx.createRadialGradient(width * 0.14, totalHeight - 120, 20, width * 0.14, totalHeight - 120, 440);
-  blueGlow.addColorStop(0, "rgba(96, 165, 250, 0.15)");
-  blueGlow.addColorStop(1, "rgba(96, 165, 250, 0)");
-  ctx.fillStyle = blueGlow;
-  ctx.fillRect(0, 0, width, totalHeight);
+  // Top dark press bar
+  ctx.save();
+  drawRoundedRect(ctx, outerPad, outerPad, cardWidth, cardHeight, 24);
+  ctx.clip();
+  ctx.fillStyle = "#181512";
+  ctx.fillRect(outerPad, outerPad, cardWidth, 8);
+  ctx.restore();
 
-  // Outer card frame
-  drawRoundedRect(ctx, 32, 32, width - 64, totalHeight - 64, 36);
-  ctx.strokeStyle = "rgba(244, 239, 230, 0.14)";
-  ctx.lineWidth = 2;
-  ctx.stroke();
+  const leftX = outerPad + cardPadX;
+  const rightX = outerPad + cardWidth - cardPadX;
+  let y = outerPad + 88;
 
-  // Header row: MEMORY CARD label + date
-  let y = 100;
-  ctx.fillStyle = "#F4C95D";
-  ctx.font = "600 20px ui-monospace, SFMono-Regular, Menlo, monospace";
-  ctx.fillText("MEMORY CARD", padX, y);
+  // Title on left, count + date on right
+  const totalPoints = card.remembered.length + card.missed.length;
+  if (totalPoints > 0) {
+    const stat = `${card.remembered.length}/${totalPoints} recalled`;
+    ctx.fillStyle = "#1F5E43";
+    ctx.font = "600 22px ui-monospace, SFMono-Regular, Menlo, monospace";
+    const sw = ctx.measureText(stat).width;
+    ctx.fillText(stat, rightX - sw, y - 6);
+  }
 
   const parsedDate = card.savedAt ? new Date(card.savedAt) : null;
   if (parsedDate && !Number.isNaN(parsedDate.getTime())) {
@@ -157,96 +160,93 @@ export function downloadMemoryCardPng(card: MemoryCardData): boolean {
       day: "numeric",
       year: "numeric",
     }).format(parsedDate);
-    ctx.fillStyle = "#94A3B8";
-    ctx.font = "500 20px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.fillStyle = "#6E6458";
+    ctx.font = "400 21px system-ui, -apple-system, sans-serif";
     const dw = ctx.measureText(dateStr).width;
-    ctx.fillText(dateStr, width - padX - dw, y);
+    ctx.fillText(dateStr, rightX - dw, y + 26);
   }
 
-  // Story Title
-  y += 64;
-  ctx.fillStyle = "#F4EFE6";
-  ctx.font = "700 52px Georgia, serif";
+  ctx.fillStyle = "#181512";
+  ctx.font = "400 54px Georgia, serif";
   for (const line of titleLines) {
-    ctx.fillText(line, padX, y);
+    ctx.fillText(line, leftX, y);
     y += 64;
   }
 
-  y += 18;
+  // Hairline rule under title
+  y += 14;
+  ctx.fillStyle = "#DCD3C2";
+  ctx.fillRect(leftX, y, textWidth, 2);
 
-  // Remembered box
-  drawRoundedRect(ctx, padX, y, contentWidth, remBoxH, 24);
-  ctx.fillStyle = "rgba(45, 212, 191, 0.10)";
-  ctx.fill();
-  ctx.strokeStyle = "rgba(45, 212, 191, 0.30)";
-  ctx.lineWidth = 2;
-  ctx.stroke();
+  // Remembered section
+  y += 48;
+  ctx.fillStyle = "#1F5E43";
+  ctx.font = "600 21px system-ui, -apple-system, sans-serif";
+  ctx.fillText("✓  Remembered", leftX, y);
 
-  ctx.fillStyle = "#2DD4BF";
-  ctx.font = "700 18px ui-monospace, SFMono-Regular, Menlo, monospace";
-  ctx.fillText("✓  WHAT YOU REMEMBERED", padX + 32, y + 44);
-
-  let innerY = y + 86;
-  ctx.fillStyle = "#F4EFE6";
+  y += 44;
   ctx.font = "400 28px system-ui, -apple-system, sans-serif";
   rememberedWrapped.forEach((lines, idx) => {
-    if (idx > 0) innerY += itemGap;
-    ctx.fillStyle = "#2DD4BF";
-    ctx.fillText("•", padX + 32, innerY);
-    ctx.fillStyle = "#F4EFE6";
+    if (idx > 0) y += itemGap;
+    ctx.fillStyle = "#1F5E43";
+    ctx.beginPath();
+    ctx.arc(leftX + 7, y - 9, 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#221E1A";
     for (const line of lines) {
-      ctx.fillText(line, padX + 60, innerY);
-      innerY += lineHeight;
+      ctx.fillText(line, leftX + 28, y);
+      y += lineH;
     }
   });
 
-  y += remBoxH + 32;
+  // Divider
+  y += 22;
+  ctx.fillStyle = "#E5DDD0";
+  ctx.fillRect(leftX, y, textWidth, 2);
 
-  // Worth revisiting box (or perfect recall badge)
+  // To revisit section
+  y += 48;
   if (missedWrapped.length > 0) {
-    drawRoundedRect(ctx, padX, y, contentWidth, missBoxH, 24);
-    ctx.fillStyle = "rgba(244, 201, 93, 0.10)";
-    ctx.fill();
-    ctx.strokeStyle = "rgba(244, 201, 93, 0.32)";
-    ctx.lineWidth = 2;
-    ctx.stroke();
+    ctx.fillStyle = "#9A4D17";
+    ctx.font = "600 21px system-ui, -apple-system, sans-serif";
+    ctx.fillText("↻  To revisit next time", leftX, y);
 
-    ctx.fillStyle = "#F4C95D";
-    ctx.font = "700 18px ui-monospace, SFMono-Regular, Menlo, monospace";
-    ctx.fillText("↻  WORTH REVISITING", padX + 32, y + 44);
-
-    let missY = y + 86;
+    y += 44;
     ctx.font = "400 28px system-ui, -apple-system, sans-serif";
     missedWrapped.forEach((lines, idx) => {
-      if (idx > 0) missY += itemGap;
-      ctx.fillStyle = "#F4C95D";
-      ctx.fillText("•", padX + 32, missY);
-      ctx.fillStyle = "#F4EFE6";
+      if (idx > 0) y += itemGap;
+      ctx.fillStyle = "#9A4D17";
+      ctx.beginPath();
+      ctx.arc(leftX + 7, y - 9, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#3B332B";
       for (const line of lines) {
-        ctx.fillText(line, padX + 60, missY);
-        missY += lineHeight;
+        ctx.fillText(line, leftX + 28, y);
+        y += lineH;
       }
     });
   } else {
-    ctx.fillStyle = "#2DD4BF";
-    ctx.font = "600 26px system-ui, -apple-system, sans-serif";
-    ctx.fillText("★  100% chapter recall — caught every key point.", padX + 8, y + 32);
+    ctx.fillStyle = "#1F5E43";
+    ctx.font = "500 25px system-ui, -apple-system, sans-serif";
+    ctx.fillText("Every key point recalled cleanly.", leftX, y);
   }
 
-  // Footer
-  const footerY = totalHeight - 74;
-  ctx.fillStyle = "rgba(244, 239, 230, 0.12)";
-  ctx.fillRect(padX, footerY - 38, contentWidth, 1);
+  // Footer colophon
+  const footerY = outerPad + cardHeight - 48;
+  ctx.fillStyle = "#DCD3C2";
+  ctx.fillRect(leftX, footerY - 38, textWidth, 2);
 
-  ctx.fillStyle = "#F4EFE6";
-  ctx.font = "700 32px Georgia, serif";
-  ctx.fillText("kissa", padX, footerY + 6);
+  ctx.fillStyle = "#181512";
+  ctx.font = "italic 28px Georgia, serif";
+  ctx.fillText("kissa", leftX, footerY + 4);
 
-  ctx.fillStyle = "#94A3B8";
-  ctx.font = "500 22px system-ui, -apple-system, sans-serif";
-  const tagline = "kissa-sarvam.vercel.app  ·  Powered by Sarvam AI";
+  ctx.fillStyle = "#6E6458";
+  ctx.font = "400 20px system-ui, -apple-system, sans-serif";
+  const tagline = "kissa-sarvam.vercel.app";
   const tw = ctx.measureText(tagline).width;
-  ctx.fillText(tagline, width - padX - tw, footerY + 4);
+  ctx.fillText(tagline, rightX - tw, footerY + 2);
 
   const url = canvas.toDataURL("image/png");
   const a = document.createElement("a");

@@ -280,7 +280,7 @@ function escapeXml(str: string): string {
 }
 
 function renderCoverSvg(spec: CoverSpec): string {
-  const titleFontSize = spec.titleLines.length === 1 ? 36 : 31;
+  const titleFontSize = spec.titleLines.length === 1 ? 33 : 27;
   const titleBaseY = spec.nativeSubtitle ? 344 : 366;
   const titleSvg = spec.titleLines
     .map(

@@ -48,8 +48,8 @@
   <circle cx="206" cy="300" r="2.5" fill="#F4C95D" opacity="0.85"/>
 
   <!-- Title & optional native script subtitle -->
-  <text x="206" y="344" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="36" font-weight="400" letter-spacing="-0.3" fill="#F6F0E4">Idgah</text>
-  <text x="206" y="399" text-anchor="middle" font-family="'Tiro Devanagari Hindi', 'Noto Serif Devanagari', Georgia, serif" font-size="21" fill="#F4C95D" opacity="0.92">ईदगाह</text>
+  <text x="206" y="344" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="33" font-weight="400" letter-spacing="-0.3" fill="#F6F0E4">Idgah</text>
+  <text x="206" y="396" text-anchor="middle" font-family="'Tiro Devanagari Hindi', 'Noto Serif Devanagari', Georgia, serif" font-size="21" fill="#F4C95D" opacity="0.92">ईदगाह</text>
 
   <!-- Bottom author colophon -->
   <line x1="78" y1="506" x2="334" y2="506" stroke="#F4C95D" stroke-width="0.8" opacity="0.35"/>

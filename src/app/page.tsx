@@ -11,23 +11,20 @@ import { listDemoStories } from "@/lib/stories";
 
 const LOOP_STEPS = [
   {
-    step: "01",
     title: "Listen in bite-sized parts",
     body: "Drop any PDF or pick a book. Kissa splits long books into parts and performs every character in English, Hindi, Hinglish, or Marathi.",
     href: "/listen",
     cta: "Start a 3-min part",
   },
   {
-    step: "02",
     title: "Answer a spoken recall",
-    body: "Pause anytime for spoiler-free Q&A, then finish each part with 2 spoken recall prompts. No scores, just gentle feedback on what stuck.",
+    body: "Pause anytime for spoiler-free Q&A, then finish each part with two spoken recall prompts. No scores, just gentle feedback on what stuck.",
     href: "/interact",
     cta: "See recall & Q&A",
   },
   {
-    step: "03",
     title: "Keep your 2027 streak",
-    body: "Every recall saves a shareable Memory Card with Flashback Quiz mode and moves your 2027 reading goal forward one book at a time.",
+    body: "Every recall saves a linen Memory Card with Flashback Quiz mode and moves your 2027 reading goal forward one book at a time.",
     href: "/cards",
     cta: "Open Memory Cards",
   },
@@ -81,15 +78,11 @@ async function HomeContent() {
       >
         <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-10">
           <div className="space-y-6 lg:col-span-5">
-            <span className="hero-enter inline-flex items-center gap-2 rounded-full border border-accent/35 bg-accent-soft px-3 py-1 font-mono text-[10.5px] font-semibold uppercase tracking-[0.08em] text-accent">
-              Read More Books · 2027 Habit Loop
-            </span>
-
-            <h1 className="hero-enter font-story text-[42px] leading-[1.02] tracking-[-0.025em] text-ink sm:text-[54px] lg:text-[56px]">
+            <h1 className="hero-enter font-story text-[42px] leading-[1.02] tracking-[-0.025em] text-ink text-balance sm:text-[54px] lg:text-[56px]">
               Finish more books, and actually remember them.
             </h1>
 
-            <p className="hero-enter-delay-1 max-w-[44ch] text-[16px] leading-[1.65] text-muted sm:text-[17px]">
+            <p className="hero-enter-delay-1 max-w-[44ch] text-[16px] leading-[1.65] text-muted text-pretty sm:text-[17px]">
               Listen to full-cast parts in English, Hindi, Hinglish, or Marathi, answer a 30-second
               spoken recall at the end, and build your Memory Cards and 2027 reading streak.
             </p>
@@ -136,18 +129,15 @@ async function HomeContent() {
         <div className="mx-auto grid w-full max-w-6xl divide-y divide-border px-4 sm:px-8 md:grid-cols-3 md:divide-x md:divide-y-0">
           {LOOP_STEPS.map((item, idx) => (
             <div
-              key={item.step}
+              key={item.title}
               className={[
                 "flex flex-col justify-between gap-3 py-6 md:py-7",
                 idx === 0 ? "md:pr-7" : idx === 1 ? "md:px-7" : "md:pl-7",
               ].join(" ")}
             >
               <div>
-                <span className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.1em] text-accent">
-                  Step {item.step}
-                </span>
-                <h2 className="mt-1 font-story text-[23px] leading-tight text-ink">{item.title}</h2>
-                <p className="mt-1.5 text-[14.5px] leading-[1.6] text-muted">{item.body}</p>
+                <h2 className="font-story text-[23px] leading-tight text-ink">{item.title}</h2>
+                <p className="mt-1.5 text-[14.5px] leading-[1.6] text-muted text-pretty">{item.body}</p>
               </div>
               <Link
                 href={item.href}

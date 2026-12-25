@@ -4,8 +4,6 @@ export interface BookCoverProps {
   src: string;
   title: string;
   author: string;
-  tag?: string;
-  editionBadge?: string;
   priority?: boolean;
   showTitleOverlay?: boolean;
 }
@@ -14,8 +12,6 @@ export function BookCover({
   src,
   title,
   author,
-  tag,
-  editionBadge,
   priority = false,
   showTitleOverlay = false,
 }: BookCoverProps) {
@@ -33,30 +29,18 @@ export function BookCover({
         unoptimized={isSvg}
         priority={priority}
         sizes="(max-width: 640px) 170px, (max-width: 1024px) 200px, 220px"
-        className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+        className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.025]"
       />
 
-      {/* Subtle book spine & lighting sheen */}
+      {/* Subtle clothbound spine edge sheen */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 rounded-[10px] ring-1 ring-inset ring-white/15"
+        className="pointer-events-none absolute inset-0 rounded-[10px] ring-1 ring-inset ring-white/12"
         style={{
           background:
-            "linear-gradient(90deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.03) 4%, transparent 10%, transparent 96%, rgba(0,0,0,0.28) 100%)",
+            "linear-gradient(90deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.02) 4%, transparent 10%, transparent 96%, rgba(0,0,0,0.24) 100%)",
         }}
       />
-
-      {tag ? (
-        <span className="absolute right-2.5 top-2.5 rounded-full bg-paper/85 px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.07em] text-ink backdrop-blur-sm ring-1 ring-white/15">
-          {tag}
-        </span>
-      ) : null}
-
-      {editionBadge ? (
-        <span className="absolute left-2.5 top-2.5 rounded-full bg-paper/85 px-2 py-0.5 font-mono text-[9.5px] font-medium uppercase tracking-[0.06em] text-accent backdrop-blur-sm ring-1 ring-accent/35">
-          {editionBadge}
-        </span>
-      ) : null}
 
       {showTitleOverlay ? (
         <div

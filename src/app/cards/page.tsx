@@ -17,11 +17,11 @@ export default function CardsPage() {
         className="mx-auto w-full max-w-6xl flex-1 space-y-8 px-4 py-8 sm:px-8 sm:py-10"
       >
         <header className="space-y-2">
-          <h1 className="hero-enter font-story text-[38px] leading-[1.04] tracking-[-0.02em] text-ink sm:text-[48px]">
+          <h1 className="hero-enter font-story text-[38px] leading-[1.04] tracking-[-0.02em] text-ink text-balance sm:text-[48px]">
             Memory Cards
           </h1>
-          <p className="hero-enter-delay-1 max-w-[56ch] text-[15.5px] leading-[1.6] text-muted">
-            Key details you remembered and points worth revisiting from past chapters.
+          <p className="hero-enter-delay-1 max-w-[54ch] text-[15.5px] leading-[1.6] text-muted text-pretty">
+            Archival notes of what you remembered from each chapter, paired with your 2027 reading goal.
           </p>
         </header>
 

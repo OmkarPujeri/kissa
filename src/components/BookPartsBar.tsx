@@ -86,14 +86,15 @@ export function BookPartsBar({
   };
 
   return (
-    <div className="mb-5 rounded-xl border border-border-strong bg-surface/85 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="mb-6 border-b border-border pb-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-accent">
-            Multi-part book · Part {currentPartIndex + 1} of {book.parts.length}
-          </p>
-          <p className="mt-0.5 text-xs text-muted">
-            Same cast locked across all parts ({book.characters.map((c) => c.name).join(", ")}).
+          <p className="text-sm font-medium text-ink">
+            Part {currentPartIndex + 1} of {book.parts.length}
+            <span className="font-normal text-muted">
+              {" "}
+              · Cast locked ({book.characters.map((c) => c.name).join(", ")})
+            </span>
           </p>
         </div>
         {nextPart ? (
@@ -129,12 +130,12 @@ export function BookPartsBar({
               onClick={() => void openOrGeneratePart(part.index)}
               aria-current={isCurrent ? "page" : undefined}
               className={[
-                "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 font-mono text-[10.5px] transition-colors",
+                "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs transition-colors",
                 isCurrent
-                  ? "border-accent bg-accent text-accent-ink font-semibold cursor-default"
+                  ? "bg-ink text-paper font-semibold cursor-default"
                   : part.storyId
-                    ? "border-teal/35 bg-teal/10 text-teal hover:border-teal cursor-pointer"
-                    : "border-border-strong bg-paper/70 text-muted hover:border-ink/40 hover:text-ink cursor-pointer",
+                    ? "bg-surface text-teal hover:bg-paper-elevated cursor-pointer"
+                    : "border border-border-strong text-muted hover:border-ink/40 hover:text-ink cursor-pointer",
               ].join(" ")}
             >
               <span>{isLoading ? "Generating..." : part.label}</span>
@@ -145,24 +146,24 @@ export function BookPartsBar({
       </div>
 
       {currentStoryEnded ? (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-accent/35 bg-accent-soft px-3.5 py-2.5 text-xs">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3.5 text-sm">
           <span className="text-ink">
-            Finished {book.parts[currentPartIndex]?.label}. Lock it in with a 30-second spoken recall before moving on.
+            Finished {book.parts[currentPartIndex]?.label}. Answer a quick recall before moving on.
           </span>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={onOpenRecall}
-              className="inline-flex h-8 items-center rounded-full bg-accent px-3.5 text-xs font-semibold text-accent-ink hover:bg-accent-hover cursor-pointer"
+              className="inline-flex h-9 items-center rounded-full bg-accent px-4 text-xs font-semibold text-accent-ink hover:bg-accent-hover cursor-pointer"
             >
-              Do Spoken Recall
+              Start Spoken Recall
             </button>
             {nextPart ? (
               <button
                 type="button"
                 disabled={generatingIndex !== null}
                 onClick={() => void openOrGeneratePart(nextPart.index)}
-                className="inline-flex h-8 items-center rounded-full border border-border-strong bg-paper px-3.5 text-xs font-medium text-ink hover:border-ink/40 cursor-pointer"
+                className="inline-flex h-9 items-center rounded-full border border-border-strong px-4 text-xs font-medium text-ink hover:border-ink/40 cursor-pointer"
               >
                 {nextPart.storyId ? `Next: ${nextPart.label}` : `Start ${nextPart.label}`}
               </button>

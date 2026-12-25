@@ -723,37 +723,34 @@ export function StoryReader({ story, author, coverImage, editionLabel }: StoryRe
             {story.recallQuestions.length > 0 ? (
               <section
                 aria-label="Finish and remember"
-                className={[
-                  "mt-5 flex flex-col justify-between gap-4 rounded-2xl border p-5 sm:flex-row sm:items-center",
-                  queue.status === "ended"
-                    ? "border-accent/55 bg-accent-soft"
-                    : "border-border bg-surface/65",
-                ].join(" ")}
+                className="mt-8 flex flex-col justify-between gap-4 border-t border-border pt-6 sm:flex-row sm:items-center"
               >
                 <div className="space-y-1">
-                  <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-accent">
-                    {queue.status === "ended"
-                      ? "Part finished · Keep your 2027 streak"
-                      : "Next step in your reading loop"}
-                  </p>
-                  <p className="font-story text-[21px] leading-snug text-ink">
+                  <p className="font-story text-[22px] leading-snug text-ink">
                     {savedCard
-                      ? "Memory Card saved. Want to revisit or test your recall?"
-                      : "Answer 2 spoken recall prompts to save a Memory Card."}
+                      ? "Memory Card saved for this chapter."
+                      : queue.status === "ended"
+                        ? "Chapter finished. Lock in what you remember."
+                        : "Finish with a 30-second spoken recall."}
+                  </p>
+                  <p className="text-sm text-muted">
+                    {savedCard
+                      ? "Revisit your saved notes or test yourself again."
+                      : "Answer two short questions to save a Memory Card and extend your 2027 streak."}
                   </p>
                 </div>
-                <div className="flex shrink-0 flex-wrap items-center gap-2">
+                <div className="flex shrink-0 flex-wrap items-center gap-2.5">
                   <button
                     type="button"
                     onClick={handleOpenRecall}
                     className="inline-flex h-10 items-center justify-center rounded-full bg-accent px-5 text-xs font-semibold text-accent-ink transition-colors hover:bg-accent-hover cursor-pointer"
                   >
-                    {savedCard ? "Redo Spoken Recall" : "Start Spoken Recall"}
+                    {savedCard ? "Redo Recall" : "Start Spoken Recall"}
                   </button>
                   {savedCard ? (
                     <Link
                       href="/cards"
-                      className="inline-flex h-10 items-center justify-center rounded-full border border-border-strong bg-paper px-4 text-xs font-medium text-ink transition-colors hover:border-ink/40"
+                      className="inline-flex h-10 items-center justify-center rounded-full border border-border-strong px-4 text-xs font-medium text-ink transition-colors hover:border-ink/40"
                     >
                       View Cards
                     </Link>

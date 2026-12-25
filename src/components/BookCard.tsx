@@ -35,10 +35,8 @@ export function BookCard({ book }: { book: LibraryBook }) {
           src={book.coverImage}
           title={book.title}
           author={book.author}
-          tag={languageTag(book.language)}
-          editionBadge={book.edition === "adaptation" ? "Adapted" : book.edition === "original" ? "Original" : undefined}
         />
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-[10px] bg-paper/65 opacity-0 backdrop-blur-[2px] transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100">
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-[10px] bg-paper/60 opacity-0 backdrop-blur-[2px] transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100">
           <span className="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2 text-xs font-semibold text-accent-ink shadow-lg">
             <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <polygon points="6 4 20 12 6 20 6 4" />
@@ -53,16 +51,12 @@ export function BookCard({ book }: { book: LibraryBook }) {
           {book.title}
         </h3>
         <p className="truncate text-[13px] text-muted">{book.author}</p>
-        <p className="flex flex-wrap items-center gap-x-1.5 pt-0.5 font-mono text-[10px] uppercase tracking-[0.06em] text-muted/85">
+        <p className="flex flex-wrap items-center gap-x-1.5 pt-0.5 text-[11.5px] text-muted/85 tabular-nums">
+          <span className="font-medium text-ink/80">{languageTag(book.language)}</span>
+          <span aria-hidden="true">·</span>
           <span>{book.voiceCount} voices</span>
           <span aria-hidden="true">·</span>
-          <span>~{book.durationMin} min</span>
-          {book.editionLabel ? (
-            <>
-              <span aria-hidden="true">·</span>
-              <span className="text-accent/90">{book.edition === "excerpt" ? "Excerpt" : book.edition === "original" ? "Original" : "Adapted"}</span>
-            </>
-          ) : null}
+          <span>~{book.durationMin}m</span>
         </p>
       </div>
     </Link>

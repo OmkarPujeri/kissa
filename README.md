@@ -10,7 +10,9 @@ Characters read the story aloud in their own voices. Interrupt any character wit
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres_%26_Storage-3FCF8E?logo=supabase&logoColor=white)
 
-> **Status:** Early build (Phase 0 scaffold). The Next.js app shell, Supabase schema, server-only Sarvam AI client (`sarvam-105b`, `bulbul:v4-flash`, `saaras:v4`), and live end-to-end smoke test are in place. UI, demo stories, and API routes are actively being built.
+> **Live demo:** [https://kissa-seven.vercel.app](https://kissa-seven.vercel.app)
+>
+> **Status:** Phases 0 to 2 deployed. Both hand-reviewed demo stories (*The Lion and the Clever Rabbit* in Devanagari Hinglish and *The Case of the Cold Copper Dish* in English), 36 cached Bulbul v4 Flash clips, the interactive 3-column Studio preview, and the multi-voice reader with prefetch are live. Next up: Pause and ask (Phase 3) and Chapter recall (Phase 4).
 
 ---
 

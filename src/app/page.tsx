@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { BookCard, type LibraryBook } from "@/components/BookCard";
+import { ContinueListeningBar } from "@/components/ContinueListeningBar";
 import { HeroStage } from "@/components/HeroStage";
 import { KissaMark } from "@/components/KissaMark";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -151,9 +152,12 @@ async function HomeContent() {
       {/* 3. Compact Listen Preview Strip */}
       <section
         aria-labelledby="listen-preview-heading"
-        className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-8 sm:py-14"
+        className="mx-auto w-full max-w-6xl space-y-8 px-4 py-12 sm:px-8 sm:py-14"
       >
-        <div className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+        <ContinueListeningBar />
+
+        <div>
+          <div className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
           <div>
             <h2
               id="listen-preview-heading"
@@ -177,6 +181,7 @@ async function HomeContent() {
           {previewBooks.map((book) => (
             <BookCard key={book.id} book={book} />
           ))}
+        </div>
         </div>
       </section>
     </>

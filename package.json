@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "smoke": "tsx scripts/smoke-test.ts"
+    "smoke": "tsx scripts/smoke-test.ts",
+    "prewarm:translations": "tsx --env-file=.env.local scripts/prewarm-translations.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",

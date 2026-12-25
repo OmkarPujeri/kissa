@@ -27,7 +27,7 @@ async function translateWithMayura(
       source_language_code: sourceLanguage,
       target_language_code: targetLanguage,
       model: "mayura:v1",
-      mode: "modern-colloquial",
+      mode: "classic-colloquial",
       enable_preprocessing: true,
     }),
   });
@@ -55,7 +55,7 @@ async function adaptBatchToHinglish(
   const numbered = lines.map((line, i) => `${i + 1}. ${line.text}`).join("\n");
 
   const llm = await chatCompletion({
-    model: "sarvam-105b",
+    model: "sarvam-105b-conversations",
     maxTokens: 2048,
     temperature: 0.4,
     messages: [
@@ -64,7 +64,8 @@ async function adaptBatchToHinglish(
         content: [
           "You adapt audiobook script lines into natural, conversational Indian Hinglish.",
           "Rules:",
-          "- Write Hindi words in Devanagari script and keep everyday English words in Latin script.",
+          "- Write Hindi words in Devanagari script and naturally mix everyday English words in Latin script (e.g., 'Alice अपनी sister के साथ river bank पर बैठकर बहुत bored हो रही थी।').",
+          "- Do NOT output pure formal Hindi; keep modern English words like 'plan', 'time', 'watch', 'book', 'pocket', 'story', 'late', 'curious' in Latin script where Indians naturally use them.",
           "- Preserve the exact meaning, speaker tone, and emotion of each line.",
           "- Never add new plot details, commentary, or em dashes.",
           "- Return a valid JSON array of strings with the EXACT same length and order as the input lines.",
@@ -80,27 +81,89 @@ async function adaptBatchToHinglish(
 
   const raw = llm.content.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
   const map = new Map<string, string>();
-  try {
-    const parsed = JSON.parse(raw) as unknown;
-    if (Array.isArray(parsed) && parsed.length === lines.length) {
-      lines.forEach((line, i) => {
-        const val = typeof parsed[i] === "string" && parsed[i].trim() ? parsed[i].trim() : line.text;
-        map.set(line.id, val.replaceAll("—", ", "));
-      });
-      return map;
-    }
-  } catch {
-    // Fall back to line-by-line parsing below
+  const parsedArray = parseStringArray(raw);
+  if (parsedArray && parsedArray.length === lines.length) {
+    lines.forEach((line, i) => {
+      const val = parsedArray[i]?.trim() ? parsedArray[i].trim() : line.text;
+      map.set(line.id, val.replaceAll("—", ", "));
+    });
+    return map;
   }
 
   const fallbackLines = raw
     .split("\n")
     .map((l) => l.replace(/^\s*\d+\.\s*/, "").trim())
-    .filter(Boolean);
-  lines.forEach((line, i) => {
-    map.set(line.id, (fallbackLines[i] || line.text).replaceAll("—", ", "));
-  });
-  return map;
+    .filter((l) => l && l !== "[" && l !== "]");
+  if (fallbackLines.length === lines.length) {
+    lines.forEach((line, i) => {
+      const cleaned = fallbackLines[i]
+        .replace(/,\s*$/, "")
+        .replace(/^["']|["']$/g, "")
+        .trim();
+      map.set(line.id, (cleaned || line.text).replaceAll("—", ", "));
+    });
+    return map;
+  }
+
+  throw new SarvamError(
+    `Sarvam Hinglish adaptation returned malformed output (expected ${lines.length} lines)`,
+    502,
+  );
+}
+
+/**
+ * Parses a JSON array of strings, tolerating mixed single/double quotes that
+ * LLMs occasionally emit inside JSON arrays (e.g. `["...", '...']`).
+ */
+function parseStringArray(raw: string): string[] | null {
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (Array.isArray(parsed) && parsed.every((item) => typeof item === "string")) {
+      return parsed;
+    }
+  } catch {
+    // Fall through to tolerant scanner below
+  }
+
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith("[") || !trimmed.endsWith("]")) return null;
+  const inner = trimmed.slice(1, -1);
+  const items: string[] = [];
+  let i = 0;
+
+  while (i < inner.length) {
+    while (i < inner.length && /[\s,]/.test(inner[i])) i++;
+    if (i >= inner.length) break;
+
+    const quote = inner[i];
+    if (quote !== '"' && quote !== "'") return null;
+    i++;
+
+    let value = "";
+    let closed = false;
+    while (i < inner.length) {
+      const ch = inner[i];
+      if (ch === "\\" && i + 1 < inner.length) {
+        const next = inner[i + 1];
+        if (next === "n") value += "\n";
+        else if (next === "t") value += "\t";
+        else value += next;
+        i += 2;
+        continue;
+      }
+      if (ch === quote) {
+        i++;
+        closed = true;
+        break;
+      }
+      value += ch;
+      i++;
+    }
+    if (!closed) return null;
+    items.push(value);
+  }
+
+  return items.length > 0 ? items : null;
 }
 
 /**

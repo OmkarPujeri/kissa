@@ -3,6 +3,20 @@ import type { LanguageCode } from "./schema";
 const POSITION_PREFIX = "kissa:position:";
 const CARDS_KEY = "kissa:cards";
 const MY_CHAPTERS_KEY = "kissa:my-chapters";
+const SESSIONS_KEY = "kissa:sessions";
+
+export interface ReaderSession {
+  storyId: string;
+  title: string;
+  author?: string;
+  coverImage?: string;
+  lastSegmentIndex: number;
+  totalSegments: number;
+  activeLanguage: LanguageCode;
+  voiceOverrides: Record<string, string>;
+  paceOverrides: Record<string, number>;
+  updatedAt: string;
+}
 
 export interface MemoryCardData {
   storyId: string;
@@ -98,6 +112,46 @@ export function removeMyChapter(storyId: string): void {
   try {
     const updated = loadMyChapters().filter((c) => c.storyId !== storyId);
     window.localStorage.setItem(MY_CHAPTERS_KEY, JSON.stringify(updated));
+  } catch {
+    // ignore storage quota / privacy mode failures
+  }
+}
+
+export function loadRecentSessions(limit = 5): ReaderSession[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(SESSIONS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return (parsed as ReaderSession[])
+      .filter((s) => s && typeof s.storyId === "string" && typeof s.title === "string")
+      .slice(0, limit);
+  } catch {
+    return [];
+  }
+}
+
+export function loadReaderSession(storyId: string): ReaderSession | null {
+  return loadRecentSessions(20).find((s) => s.storyId === storyId) ?? null;
+}
+
+export function saveReaderSession(session: ReaderSession): void {
+  if (typeof window === "undefined") return;
+  try {
+    const existing = loadRecentSessions(20).filter((s) => s.storyId !== session.storyId);
+    const updated = [session, ...existing].slice(0, 12);
+    window.localStorage.setItem(SESSIONS_KEY, JSON.stringify(updated));
+  } catch {
+    // ignore storage quota / privacy mode failures
+  }
+}
+
+export function clearReaderSession(storyId: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    const updated = loadRecentSessions(20).filter((s) => s.storyId !== storyId);
+    window.localStorage.setItem(SESSIONS_KEY, JSON.stringify(updated));
   } catch {
     // ignore storage quota / privacy mode failures
   }

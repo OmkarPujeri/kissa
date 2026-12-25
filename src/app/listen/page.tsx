@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import type { LibraryBook } from "@/components/BookCard";
+import { ContinueListeningBar } from "@/components/ContinueListeningBar";
 import { KissaMark } from "@/components/KissaMark";
 import { LibraryShelf } from "@/components/LibraryShelf";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -82,6 +83,8 @@ export default function ListenPage() {
             + Convert your own book
           </Link>
         </div>
+
+        <ContinueListeningBar />
 
         <Suspense fallback={<LibrarySkeleton />}>
           <ListenLibraryContent />

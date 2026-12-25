@@ -83,7 +83,32 @@ export async function checkAndIncrementUsage(
   try {
     const supabase = getSupabaseAdmin();
 
-    // Read global circuit breaker + per-IP counter in a single round trip
+    // Prefer atomic Postgres RPC (uses pg_advisory_xact_lock to prevent concurrent races).
+    const { data: rpcData, error: rpcErr } = await supabase.rpc("increment_usage", {
+      p_ip_hash: ipHash,
+      p_day: day,
+      p_kind: kind,
+      p_ip_limit: ipLimit,
+      p_global_limit: globalLimit,
+    });
+
+    if (!rpcErr && Array.isArray(rpcData) && rpcData.length > 0) {
+      const row = rpcData[0] as {
+        allowed: boolean;
+        scope: "global" | "ip" | null;
+        used: number;
+        limit_val: number;
+      };
+      return {
+        allowed: Boolean(row.allowed),
+        scope: row.scope ?? undefined,
+        limit: row.limit_val,
+        used: row.used,
+        remaining: Math.max(0, row.limit_val - row.used),
+      };
+    }
+
+    // Fallback when increment_usage RPC has not yet been applied in Supabase.
     const { data: rows, error: readErr } = await supabase
       .from("usage")
       .select("ip_hash, count")

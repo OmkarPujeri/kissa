@@ -10,6 +10,8 @@ import { SarvamError } from "@/lib/sarvam/client";
 import { translateSegments } from "@/lib/sarvam/translate";
 import { LanguageCodeSchema, type LanguageCode } from "@/lib/schema";
 
+export const maxDuration = 60;
+
 const TranslateRequestSchema = z.object({
   storyId: z.uuid(),
   targetLanguage: LanguageCodeSchema,
@@ -27,13 +29,6 @@ interface SegmentRow {
 }
 
 export async function POST(req: Request) {
-  if (!isLiveFeaturesEnabled()) {
-    return NextResponse.json(
-      { error: "Live language switching is paused right now. Original cached audio still plays normally." },
-      { status: 503 },
-    );
-  }
-
   let body: unknown;
   try {
     body = await req.json();
@@ -77,7 +72,42 @@ export async function POST(req: Request) {
       return NextResponse.json({
         targetLanguage: parsed.data.targetLanguage,
         segments: segments.map((s) => ({ id: s.id, text: s.text })),
+        cacheHit: true,
       });
+    }
+
+    // Check DB translation cache first so repeat switches cost zero Sarvam credits
+    // and keep working even when live features or daily breakers are paused.
+    const cachedMap = new Map<string, string>();
+    try {
+      const { data: cachedRows, error: cacheErr } = await supabase
+        .from("segment_translations")
+        .select("segment_id, text")
+        .eq("story_id", story.id)
+        .eq("language", parsed.data.targetLanguage);
+
+      if (!cacheErr && Array.isArray(cachedRows)) {
+        for (const row of cachedRows as Array<{ segment_id: string; text: string }>) {
+          cachedMap.set(row.segment_id, row.text);
+        }
+      }
+    } catch {
+      // Gracefully continue if segment_translations table has not been created yet.
+    }
+
+    if (segments.length > 0 && segments.every((s) => cachedMap.has(s.id))) {
+      return NextResponse.json({
+        targetLanguage: parsed.data.targetLanguage,
+        segments: segments.map((s) => ({ id: s.id, text: cachedMap.get(s.id) ?? s.text })),
+        cacheHit: true,
+      });
+    }
+
+    if (!isLiveFeaturesEnabled()) {
+      return NextResponse.json(
+        { error: "Live language switching is paused right now. Original cached audio still plays normally." },
+        { status: 503 },
+      );
     }
 
     const limit = await checkAndIncrementUsage(req, "translate");
@@ -93,15 +123,38 @@ export async function POST(req: Request) {
       );
     }
 
-    const translated = await translateSegments({
-      segments: segments.map((s) => ({ id: s.id, text: s.text })),
+    const missingSegments = segments.filter((s) => !cachedMap.has(s.id));
+    const newlyTranslated = await translateSegments({
+      segments: missingSegments.map((s) => ({ id: s.id, text: s.text })),
       sourceLanguage: story.language,
       targetLanguage: parsed.data.targetLanguage,
     });
 
+    for (const item of newlyTranslated) {
+      cachedMap.set(item.id, item.text);
+    }
+
+    // Persist newly translated segments in Supabase for future visitors.
+    if (newlyTranslated.length > 0) {
+      try {
+        await supabase.from("segment_translations").upsert(
+          newlyTranslated.map((item) => ({
+            story_id: story.id,
+            segment_id: item.id,
+            language: parsed.data.targetLanguage,
+            text: item.text,
+          })),
+          { onConflict: "segment_id,language" },
+        );
+      } catch {
+        // Non-fatal: still return translated text even if DB cache write fails.
+      }
+    }
+
     return NextResponse.json({
       targetLanguage: parsed.data.targetLanguage,
-      segments: translated,
+      segments: segments.map((s) => ({ id: s.id, text: cachedMap.get(s.id) ?? s.text })),
+      cacheHit: false,
     });
   } catch (err) {
     if (err instanceof SarvamError && err.status === 402) {

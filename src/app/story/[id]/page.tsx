@@ -16,7 +16,13 @@ async function StoryLoader({ params }: { params: Promise<{ id: string }> }) {
   if (!story) notFound();
 
   const catalog = getCatalogEntry(story.id);
-  return <StoryReader story={story} author={catalog?.author} />;
+  return (
+    <StoryReader
+      story={story}
+      author={catalog?.author}
+      coverImage={catalog?.coverImage}
+    />
+  );
 }
 
 function ReaderSkeleton() {

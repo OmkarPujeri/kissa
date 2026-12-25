@@ -5,7 +5,7 @@
 
   <p>
     <a href="https://kissa-sarvam.vercel.app"><img src="https://img.shields.io/badge/Live_Demo-kissa--sarvam.vercel.app-F4C95D?style=for-the-badge&logo=vercel&logoColor=08111E" alt="Live Demo" /></a>
-    <a href="https://kissa-sarvam.vercel.app/kissa-launch.mp4"><img src="https://img.shields.io/badge/Launch_Video-Watch_45s_Demo-F59E0B?style=for-the-badge&logo=youtube&logoColor=08111E" alt="Watch Launch Video" /></a>
+    <a href="https://kissa-sarvam.vercel.app/kissa-launch.mp4"><img src="https://img.shields.io/badge/Launch_Video-45s_with_Audio-F59E0B?style=for-the-badge&logo=vercel&logoColor=08111E" alt="Launch Video" /></a>
     <img src="https://img.shields.io/badge/Next.js-16-08111E?style=for-the-badge&logo=next.js&logoColor=F4EFE6" alt="Next.js 16" />
     <img src="https://img.shields.io/badge/React-19-08111E?style=for-the-badge&logo=react&logoColor=60A5FA" alt="React 19" />
     <img src="https://img.shields.io/badge/Sarvam_AI-Full_Stack-08111E?style=for-the-badge" alt="Sarvam AI" />
@@ -13,18 +13,10 @@
   </p>
 </div>
 
-## Product Launch Video (45s · With Real 4-Language Sarvam Audio)
-
 <p align="center">
-  <a href="https://kissa-sarvam.vercel.app/kissa-launch.mp4">
-    <img src="./public/kissa-launch-poster.jpg" alt="Watch the Kissa 45-second product launch video with real English, Hindi, Marathi, and Hinglish Sarvam Bulbul v4 Flash voices" width="100%" />
-  </a>
+  <img src="./public/kissa-demo.gif" alt="Kissa animated product preview built with HyperFrames" width="100%" />
   <br />
-  <a href="https://kissa-sarvam.vercel.app/kissa-launch.mp4"><strong>Watch the 45-second HD Launch Video (with audio) →</strong></a>
-</p>
-
-<p align="center">
-  <img src="./public/kissa-demo.svg" alt="Kissa animated product walkthrough showing PDF ingestion, 4-language full-cast playback, Voice Director, and spoiler-free character Q&A" width="100%" />
+  <sub><a href="https://kissa-sarvam.vercel.app/kissa-launch.mp4">Watch full 45s HD launch video with real 4-language Sarvam audio →</a></sub>
 </p>
 
 ---

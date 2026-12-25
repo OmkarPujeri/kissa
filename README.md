@@ -51,6 +51,7 @@ Every Sarvam API call runs strictly on the server under [`src/lib/sarvam/`](src/
 | **Multi-Voice TTS** | `bulbul:v4-flash` | Character narration, live audition previews, and spoken Q&A replies | [`src/lib/sarvam/tts.ts`](src/lib/sarvam/tts.ts) |
 | **Reasoning & Casting LLM** | `sarvam-105b` / `sarvam-105b-conversations` | Character casting, dialogue scripting, Hinglish adaptation, spoiler-safe Q&A, and recall grading | [`src/lib/sarvam/llm.ts`](src/lib/sarvam/llm.ts) |
 | **Multilingual STT** | `saaras:v4` (`codemix`) | Transcribes voice questions and recall answers in English, Hindi, Hinglish, and Marathi | [`src/lib/sarvam/stt.ts`](src/lib/sarvam/stt.ts) |
+| **Translation** | `mayura:v1` + `sarvam-105b` | Mid-chapter language switching (Mayura for English, Hindi, Marathi; Sarvam 105B for natural Hinglish) | [`src/lib/sarvam/translate.ts`](src/lib/sarvam/translate.ts) |
 | **Document AI** | `sarvam-vision-v1` | Extracts clean chapter text from uploaded PDFs and book page photos (`/api/scan`) | [`src/lib/sarvam/vision.ts`](src/lib/sarvam/vision.ts) |
 
 ```mermaid
@@ -175,5 +176,5 @@ Open [http://localhost:3000](http://localhost:3000).
 ## Roadmap
 
 - [x] **Phases 0–7**: Multi-voice casting, 14-book multilingual library, spoiler-free voice Q&A, Chapter Memory Cards, and Sarvam Document AI PDF/photo scanning.
-- [ ] **Phase 8 (Next)**: Listen in Another Language: mid-chapter switching across English, Hindi, Marathi, and Hinglish while preserving character voices and spoiler guards.
-- [ ] **Phase 9 (Next)**: Voice & Pace Director Controls: per-character Bulbul v4 voice swapping and `0.85x` to `1.25x` pace tuning with single-line audition previews.
+- [x] **Phase 8 (Live)**: Listen in Another Language: mid-chapter switching across English, Hindi, Marathi, and Hinglish (Mayura for EN/HI/MR, Sarvam 105B for natural Hinglish) with language-aware audio caching and intact spoiler guards.
+- [x] **Phase 9 (Live)**: Voice & Pace Director Controls: per-character Bulbul v4 Flash voice swapping and `0.85x` to `1.25x` pace tuning with single-line audition previews.

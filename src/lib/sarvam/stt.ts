@@ -17,8 +17,15 @@ export async function transcribeAudio({
   fileName = "audio.webm",
   languageCode = "unknown",
 }: TranscribeAudioInput): Promise<TranscribeAudioResult> {
+  // Sarvam STT rejects MIME type parameters like ";codecs=opus" (HTTP 400).
+  const baseMime = (file.type || "").split(";")[0].trim().toLowerCase();
+  const normalizedFile =
+    baseMime && baseMime !== file.type
+      ? new Blob([file], { type: baseMime })
+      : file;
+
   const form = new FormData();
-  form.append("file", file, fileName);
+  form.append("file", normalizedFile, fileName);
   form.append("model", "saaras:v4");
   form.append("mode", "codemix");
   form.append("language_code", languageCode);

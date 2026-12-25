@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { MemoryCard, type MemoryCardData } from "@/components/MemoryCard";
 import { useRecorder } from "@/hooks/useRecorder";
+import type { LanguageCode } from "@/lib/schema";
 
 export interface RecallQuestionItem {
   id: string;
@@ -11,23 +12,15 @@ export interface RecallQuestionItem {
 }
 
 export interface RecallPanelProps {
-  open: boolean;
   storyId: string;
   storyTitle: string;
-  language: "hi-IN" | "en-IN";
+  language: LanguageCode;
   questions: RecallQuestionItem[];
   onComplete: (card: MemoryCardData) => void;
-  onClose: () => void;
+  onClose?: () => void;
 }
 
-type RecallPhase =
-  | "idle"
-  | "starting"
-  | "recording"
-  | "grading"
-  | "feedback"
-  | "error"
-  | "complete";
+type RecallPhase = "idle" | "starting" | "recording" | "grading" | "feedback" | "error" | "complete";
 
 interface RecallApiResponse {
   answerText?: string;
@@ -64,12 +57,15 @@ function mergeUniquePoints(lists: string[][]): string[] {
   return merged;
 }
 
-export function RecallPanel(props: RecallPanelProps) {
-  if (!props.open) return null;
-  return <RecallDialog {...props} />;
+function languageHint(language: LanguageCode): string {
+  if (language === "mr-IN") return "मराठीत बोला किंवा खाली टाइप करा.";
+  if (language === "hi-IN" || language === "hinglish") {
+    return "Speak in Hindi, Hinglish, or English, or type below.";
+  }
+  return "Speak in your own words, or type below.";
 }
 
-function RecallDialog({
+export function RecallPanel({
   storyId,
   storyTitle,
   language,
@@ -98,6 +94,7 @@ function RecallDialog({
   const audioSrcRef = useRef<string | null>(null);
   const requestTokenRef = useRef(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const prevRecordingRef = useRef(false);
 
   const currentQuestion = orderedQuestions[questionIndex];
   const totalQuestions = orderedQuestions.length;
@@ -118,28 +115,8 @@ function RecallDialog({
     }
   }, []);
 
-  const handleClose = useCallback(() => {
-    requestTokenRef.current += 1;
-    stopAudio();
-    recorder.cancel();
-    onClose();
-  }, [onClose, recorder, stopAudio]);
-
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        handleClose();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [handleClose]);
-
-  useEffect(() => {
-    if (recorder.micDenied && phase === "idle") {
-      inputRef.current?.focus();
-    }
+    if (recorder.micDenied && phase === "idle") inputRef.current?.focus();
   }, [phase, recorder.micDenied]);
 
   useEffect(() => {
@@ -176,20 +153,17 @@ function RecallDialog({
 
         if (!res.ok || !data.reply) {
           setPhase("error");
-          setErrorMessage(
-            data.error ?? "Could not check your answer right now. Please try again.",
-          );
+          setErrorMessage(data.error ?? "Could not check your answer right now. Please try again.");
           return;
         }
 
-        const hasAudio = Boolean(data.audioBase64);
         const graded: GradedAnswer = {
           questionId: currentQuestion.id,
           answerText: data.answerText ?? input.text ?? "",
           remembered: Array.isArray(data.remembered) ? data.remembered : [],
           missed: Array.isArray(data.missed) ? data.missed : [],
           reply: data.reply,
-          hasAudio,
+          hasAudio: Boolean(data.audioBase64),
         };
 
         setCurrentFeedback(graded);
@@ -208,9 +182,7 @@ function RecallDialog({
           audio.onended = null;
           audio.src = src;
           audio.currentTime = 0;
-          void audio.play().catch(() => {
-            // User can tap Replay feedback if autoplay is blocked.
-          });
+          void audio.play().catch(() => {});
         }
       } catch {
         if (token !== requestTokenRef.current) return;
@@ -228,13 +200,8 @@ function RecallDialog({
     setErrorMessage(null);
     setPhase("starting");
     ensureAudio();
-
     const started = await recorder.start();
-    if (started) {
-      setPhase("recording");
-    } else {
-      setPhase("idle");
-    }
+    setPhase(started ? "recording" : "idle");
   }, [ensureAudio, phase, recorder, stopAudio]);
 
   const handleStopAndSend = useCallback(async () => {
@@ -242,9 +209,7 @@ function RecallDialog({
     const blob = await recorder.stop();
     if (!blob || blob.size === 0) {
       setPhase("error");
-      setErrorMessage(
-        "No audio was captured. Speak after tapping Start speaking, or type what you remember.",
-      );
+      setErrorMessage("No audio was captured. Speak after tapping Start speaking, or type what you remember.");
       return;
     }
     void submitAnswer({ audio: blob });
@@ -256,8 +221,6 @@ function RecallDialog({
     setPhase("idle");
   }, [recorder]);
 
-  // Auto-send when the 25-second countdown naturally reaches zero.
-  const prevRecordingRef = useRef(false);
   useEffect(() => {
     if (
       prevRecordingRef.current &&
@@ -273,9 +236,7 @@ function RecallDialog({
   const handleTextSubmit = (e: FormEvent) => {
     e.preventDefault();
     const cleaned = draft.trim();
-    if (!cleaned || phase === "grading" || phase === "recording" || phase === "starting") {
-      return;
-    }
+    if (!cleaned || phase === "grading" || phase === "recording" || phase === "starting") return;
     ensureAudio();
     setDraft("");
     void submitAnswer({ text: cleaned });
@@ -286,9 +247,7 @@ function RecallDialog({
     const audio = ensureAudio();
     audio.src = audioSrcRef.current;
     audio.currentTime = 0;
-    void audio.play().catch(() => {
-      // Ignore playback rejection.
-    });
+    void audio.play().catch(() => {});
   }, [ensureAudio]);
 
   const handleRetry = useCallback(() => {
@@ -321,365 +280,223 @@ function RecallDialog({
       remembered: mergeUniquePoints(allAnswers.map((item) => item.remembered)),
       missed: mergeUniquePoints(allAnswers.map((item) => item.missed)),
     };
-
     setCompletedCard(card);
     setPhase("complete");
     onComplete(card);
   }, [gradedList, isLastQuestion, onComplete, recorder, stopAudio, storyId, storyTitle]);
 
-  const languageHint =
-    language === "hi-IN"
-      ? "Speak in Hindi, Hinglish, or English, or type below."
-      : "Speak in your own words, or type below.";
+  if (totalQuestions === 0) {
+    return (
+      <div className="p-5">
+        <p className="text-sm text-muted">No recall questions are available for this story yet.</p>
+      </div>
+    );
+  }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-6 bg-ink/30 backdrop-blur-[2px]"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) handleClose();
-      }}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        className="w-full sm:max-w-lg rounded-t-[24px] sm:rounded-[24px] bg-surface border border-border-strong overflow-hidden flex flex-col max-h-[90vh] font-sans text-ink"
-        style={{
-          boxShadow: "var(--shadow-card)",
-          overscrollBehavior: "contain",
-        }}
-      >
-        {/* Header */}
-        <div
-          className="px-5 py-4 border-b border-border flex items-center justify-between gap-3"
-          style={{ backgroundColor: "var(--narrator-wash)" }}
-        >
-          <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
-              Chapter recall
-            </p>
-            <h2 id={titleId} className="font-story text-[20px] leading-tight text-ink truncate">
-              {storyTitle}
-            </h2>
-          </div>
+    <div className="flex flex-col">
+      <div className="border-b border-border px-4 py-4 sm:px-5">
+        <h2 id={titleId} className="font-story text-[26px] leading-none text-ink">
+          Chapter Recall
+        </h2>
+        <p className="mt-1.5 text-sm text-muted">
+          Answer two short questions to save a Memory Card. No score.
+        </p>
+      </div>
 
-          <button
-            type="button"
-            onClick={handleClose}
-            aria-label="Close"
-            className="w-10 h-10 rounded-full border border-border bg-surface/90 text-ink inline-flex items-center justify-center hover:bg-surface transition-colors cursor-pointer shrink-0"
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <line x1="18" y1="6" x2="6" y2="18" />
-              <line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
-          </button>
-        </div>
-
-        {/* Body */}
-        <div className="p-5 overflow-y-auto space-y-5 flex-1">
-          {totalQuestions === 0 ? (
-            <div className="rounded-2xl border border-border bg-paper p-5 space-y-3 text-center">
-              <p className="text-sm text-muted">
-                No recall questions are available for this story yet.
+      <div className="space-y-4 p-4 sm:p-5">
+        {phase === "complete" && completedCard ? (
+          <MemoryCard card={completedCard} onClose={onClose} />
+        ) : currentQuestion ? (
+          <>
+            <div>
+              <p className="mono-label text-muted">
+                Question {questionIndex + 1} of {totalQuestions}
               </p>
-              <button
-                type="button"
-                onClick={handleClose}
-                className="h-10 px-5 rounded-full border border-border-strong bg-surface text-sm font-semibold text-ink hover:bg-paper-elevated transition-colors cursor-pointer"
-              >
-                Close
-              </button>
+              <p className="mt-2 font-story text-[21px] leading-[1.5] text-ink">
+                {currentQuestion.question}
+              </p>
             </div>
-          ) : phase === "complete" && completedCard ? (
-            <MemoryCard card={completedCard} onClose={handleClose} />
-          ) : currentQuestion ? (
-            <>
-              {/* Step indicator & question prompt */}
-              <div className="space-y-2">
-                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-muted">
-                  Question {questionIndex + 1} of {totalQuestions}
-                </p>
-                <p className="font-story text-[20px] leading-[1.6] text-ink">
-                  {currentQuestion.question}
-                </p>
-              </div>
 
-              {/* Idle: explicit Start speaking + typed fallback */}
-              {phase === "idle" ? (
-                <div className="space-y-4">
-                  <div className="rounded-2xl border border-border bg-paper/80 p-4 space-y-3">
-                    <p className="text-xs text-muted leading-relaxed">
-                      {languageHint}
+            {phase === "idle" ? (
+              <div className="space-y-4">
+                <div className="space-y-3 rounded-lg border border-border bg-paper p-4">
+                  <p className="text-xs leading-relaxed text-muted">{languageHint(language)}</p>
+                  {recorder.micError ? (
+                    <p role="alert" aria-live="polite" className="text-xs font-medium text-danger">
+                      {recorder.micError}
                     </p>
-
-                    {recorder.micError ? (
-                      <p role="alert" aria-live="polite" className="text-xs font-medium text-danger">
-                        {recorder.micError}
-                      </p>
-                    ) : null}
-
-                    {!recorder.micDenied ? (
-                      <button
-                        type="button"
-                        onClick={() => void handleStartSpeaking()}
-                        className="w-full h-12 rounded-full bg-accent text-accent-ink hover:bg-accent-hover text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                      >
-                        <svg
-                          width="16"
-                          height="16"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          aria-hidden="true"
-                        >
-                          <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-                          <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                          <line x1="12" x2="12" y1="19" y2="22" />
-                        </svg>
-                        Start speaking
-                      </button>
-                    ) : null}
-                  </div>
-
-                  <form onSubmit={handleTextSubmit} className="space-y-2 pt-1 border-t border-border">
-                    <label htmlFor={inputId} className="block text-xs font-medium text-muted">
-                      Typed answer
-                    </label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        ref={inputRef}
-                        id={inputId}
-                        type="text"
-                        autoComplete="off"
-                        value={draft}
-                        onChange={(e) => setDraft(e.target.value)}
-                        placeholder="Or type what you remember…"
-                        className="flex-1 min-w-0 h-11 px-4 rounded-full border border-border-strong bg-paper text-sm text-ink placeholder:text-muted/80"
-                      />
-                      <button
-                        type="submit"
-                        disabled={!draft.trim()}
-                        className="h-11 px-5 rounded-full bg-accent text-accent-ink text-sm font-semibold hover:bg-accent-hover transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
-                      >
-                        Send
-                      </button>
-                    </div>
-                  </form>
-                </div>
-              ) : null}
-
-              {/* Opening microphone */}
-              {phase === "starting" ? (
-                <div
-                  className="rounded-2xl border border-border bg-paper/80 p-5 text-center space-y-1.5"
-                  aria-live="polite"
-                >
-                  <p className="text-sm font-semibold text-ink">Opening microphone…</p>
-                  <p className="text-xs text-muted">
-                    Allow microphone access if your browser asks.
-                  </p>
-                </div>
-              ) : null}
-
-              {/* Recording */}
-              {phase === "recording" ? (
-                <div
-                  className="rounded-2xl border p-5 space-y-4 bg-paper"
-                  style={{ borderColor: "var(--brand)" }}
-                  aria-live="polite"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="inline-flex items-center gap-2 text-sm font-semibold text-brand">
-                      <span
-                        className="w-2.5 h-2.5 rounded-full bg-brand animate-pulse"
-                        aria-hidden="true"
-                      />
-                      Listening to your recall
-                    </span>
-                    <span className="text-xs font-semibold text-muted tabular-nums">
-                      {recorder.secondsLeft}s left
-                    </span>
-                  </div>
-
-                  <p className="text-xs text-muted">
-                    Tap <strong>Stop and send</strong> when you finish speaking.
-                  </p>
-
-                  <div className="flex items-center gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => void handleStopAndSend()}
-                      className="flex-1 h-12 rounded-full bg-brand text-white hover:bg-brand-hover text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                    >
-                      <svg
-                        width="14"
-                        height="14"
-                        viewBox="0 0 24 24"
-                        fill="currentColor"
-                        aria-hidden="true"
-                      >
-                        <rect x="6" y="6" width="12" height="12" rx="2" />
-                      </svg>
-                      Stop and send
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleCancelRecording}
-                      className="h-12 px-4 rounded-full border border-border-strong bg-surface text-sm font-medium text-ink hover:bg-paper-elevated transition-colors cursor-pointer"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              ) : null}
-
-              {/* Grading */}
-              {phase === "grading" ? (
-                <div
-                  className="rounded-2xl border border-border bg-paper/80 p-5 space-y-2"
-                  aria-live="polite"
-                >
-                  <div className="flex items-center gap-2.5 text-sm font-semibold text-ink">
-                    <span
-                      className="w-2 h-2 rounded-full bg-brand animate-pulse"
-                      aria-hidden="true"
-                    />
-                    Checking your recall…
-                  </div>
-                  <p className="text-xs text-muted">
-                    Matching your answer against the story key points.
-                  </p>
-                </div>
-              ) : null}
-
-              {/* Feedback after grading */}
-              {phase === "feedback" && currentFeedback ? (
-                <div className="space-y-4" aria-live="polite">
-                  {currentFeedback.answerText ? (
-                    <div className="rounded-xl border border-border bg-paper/70 px-4 py-3">
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted mb-0.5">
-                        Your answer
-                      </p>
-                      <p className="text-sm text-ink leading-relaxed">
-                        {currentFeedback.answerText}
-                      </p>
-                    </div>
                   ) : null}
-
-                  {/* Gentle reply + Replay feedback */}
-                  <div
-                    className="rounded-2xl border border-border-strong p-4 space-y-3"
-                    style={{ backgroundColor: "var(--narrator-wash)" }}
-                  >
-                    <p className="font-story text-[18px] leading-[1.6] text-ink">
-                      {currentFeedback.reply}
-                    </p>
-
-                    {currentFeedback.hasAudio ? (
-                      <button
-                        type="button"
-                        onClick={handleReplayFeedback}
-                        className="h-9 px-3.5 rounded-full bg-surface border border-border-strong text-xs font-semibold text-ink inline-flex items-center gap-1.5 hover:bg-paper-elevated transition-colors cursor-pointer"
-                      >
-                        <svg
-                          width="11"
-                          height="11"
-                          viewBox="0 0 24 24"
-                          fill="currentColor"
-                          aria-hidden="true"
-                        >
-                          <polygon points="6 4 20 12 6 20 6 4" />
-                        </svg>
-                        Replay feedback
-                      </button>
-                    ) : null}
-                  </div>
-
-                  {/* What you remembered */}
-                  <div className="rounded-xl border border-border bg-paper p-3.5 space-y-2">
-                    <p className="text-xs font-semibold uppercase tracking-[0.06em] text-ink">
-                      What you remembered
-                    </p>
-                    {currentFeedback.remembered.length > 0 ? (
-                      <ul className="space-y-1.5 pl-4 list-disc text-sm text-ink leading-relaxed marker:text-muted">
-                        {currentFeedback.remembered.map((point, idx) => (
-                          <li key={`${idx}-${point}`}>{point}</li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className="text-sm text-muted">
-                        Nothing matched yet. That is okay, revisit the lines below.
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Worth revisiting */}
-                  {currentFeedback.missed.length > 0 ? (
-                    <div
-                      className="rounded-xl border border-brand/20 bg-paper p-3.5 space-y-2"
-                      style={{ backgroundColor: "var(--lion-wash)" }}
+                  {!recorder.micDenied ? (
+                    <button
+                      type="button"
+                      onClick={() => void handleStartSpeaking()}
+                      className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-md bg-accent text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-hover cursor-pointer"
                     >
-                      <p className="text-xs font-semibold uppercase tracking-[0.06em] text-brand">
-                        Worth revisiting
-                      </p>
-                      <ul className="space-y-1.5 pl-4 list-disc text-sm text-ink leading-relaxed marker:text-brand/70">
-                        {currentFeedback.missed.map((point, idx) => (
-                          <li key={`${idx}-${point}`}>{point}</li>
-                        ))}
-                      </ul>
-                    </div>
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                        <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                        <line x1="12" x2="12" y1="19" y2="22" />
+                      </svg>
+                      Start speaking
+                    </button>
                   ) : (
-                    <p className="text-sm font-medium text-muted px-1">
-                      You caught every key point.
+                    <p className="rounded-md border border-border bg-surface px-3 py-2 text-xs text-muted">
+                      Mic is off. Type your answer below.
                     </p>
                   )}
+                </div>
 
-                  <div className="pt-1 flex justify-end">
+                <form onSubmit={handleTextSubmit} className="space-y-2 border-t border-border pt-4">
+                  <label htmlFor={inputId} className="block text-xs font-medium text-muted">
+                    Typed answer
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      ref={inputRef}
+                      id={inputId}
+                      type="text"
+                      autoComplete="off"
+                      value={draft}
+                      onChange={(e) => setDraft(e.target.value)}
+                      placeholder="Or type what you remember..."
+                      className="h-11 min-w-0 flex-1 rounded-md border border-border-strong bg-paper px-3.5 text-sm text-ink placeholder:text-muted/80 focus:border-ink focus:outline-none"
+                    />
                     <button
-                      type="button"
-                      onClick={handleAdvance}
-                      className="w-full sm:w-auto h-11 px-6 rounded-full bg-accent text-accent-ink hover:bg-accent-hover text-sm font-semibold transition-colors cursor-pointer"
+                      type="submit"
+                      disabled={!draft.trim()}
+                      className="inline-flex h-11 shrink-0 items-center rounded-md bg-accent px-4 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
                     >
-                      {isLastQuestion ? "Save Memory Card" : "Next question"}
+                      Send
                     </button>
                   </div>
-                </div>
-              ) : null}
+                </form>
+              </div>
+            ) : null}
 
-              {/* Error state */}
-              {phase === "error" && errorMessage ? (
-                <div
-                  role="alert"
-                  aria-live="polite"
-                  className="rounded-2xl border border-danger/30 bg-paper p-4 space-y-3"
-                >
-                  <p className="text-sm font-medium text-danger">{errorMessage}</p>
+            {phase === "starting" ? (
+              <div className="rounded-lg border border-border bg-paper p-4 text-center" aria-live="polite">
+                <p className="text-sm font-semibold text-ink">Opening microphone...</p>
+                <p className="mt-1 text-xs text-muted">Allow microphone access if your browser asks.</p>
+              </div>
+            ) : null}
+
+            {phase === "recording" ? (
+              <div className="space-y-3 rounded-lg border border-accent bg-paper p-4" aria-live="polite">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="inline-flex items-center gap-2 text-sm font-semibold text-accent">
+                    <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-accent" aria-hidden="true" />
+                    Listening to your recall
+                  </span>
+                  <span className="font-mono text-xs font-semibold text-muted tabular-nums">
+                    {recorder.secondsLeft}s left
+                  </span>
+                </div>
+                <p className="text-xs text-muted">Tap Stop and send when you finish speaking.</p>
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={handleRetry}
-                    className="h-9 px-4 rounded-full border border-border-strong bg-surface text-xs font-semibold text-ink hover:bg-paper-elevated transition-colors cursor-pointer"
+                    onClick={() => void handleStopAndSend()}
+                    className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-md bg-accent text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-hover cursor-pointer"
                   >
-                    Try again
+                    Stop and send
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCancelRecording}
+                    className="inline-flex h-11 items-center rounded-md border border-border-strong bg-surface px-4 text-sm font-medium text-ink transition-colors hover:bg-paper-elevated cursor-pointer"
+                  >
+                    Cancel
                   </button>
                 </div>
-              ) : null}
-            </>
-          ) : null}
-        </div>
+              </div>
+            ) : null}
+
+            {phase === "grading" ? (
+              <div className="rounded-lg border border-border bg-paper p-4" aria-live="polite">
+                <p className="flex items-center gap-2 text-sm font-semibold text-ink">
+                  <span className="h-2 w-2 animate-pulse rounded-full bg-accent" aria-hidden="true" />
+                  Checking your recall...
+                </p>
+                <p className="mt-1 text-xs text-muted">Matching your answer against the story key points.</p>
+              </div>
+            ) : null}
+
+            {phase === "feedback" && currentFeedback ? (
+              <div className="space-y-3" aria-live="polite">
+                {currentFeedback.answerText ? (
+                  <div className="rounded-lg border border-border bg-paper px-3.5 py-2.5">
+                    <p className="mono-label mb-1 text-muted">Your answer</p>
+                    <p className="text-sm leading-relaxed text-ink">{currentFeedback.answerText}</p>
+                  </div>
+                ) : null}
+
+                <div className="rounded-xl border border-border-strong bg-paper/75 p-4">
+                  <p className="font-story text-[18px] leading-[1.6] text-ink">{currentFeedback.reply}</p>
+                  {currentFeedback.hasAudio ? (
+                    <button
+                      type="button"
+                      onClick={handleReplayFeedback}
+                      className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-md border border-border-strong bg-surface px-3 text-xs font-semibold text-ink transition-colors hover:bg-paper-elevated cursor-pointer"
+                    >
+                      <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <polygon points="6 4 20 12 6 20 6 4" />
+                      </svg>
+                      Replay feedback
+                    </button>
+                  ) : null}
+                </div>
+
+                <div className="rounded-lg border border-border bg-paper p-3.5">
+                  <p className="mono-label mb-2 text-ink">What you remembered</p>
+                  {currentFeedback.remembered.length > 0 ? (
+                    <ul className="list-disc space-y-1.5 pl-4 text-sm leading-relaxed text-ink marker:text-muted">
+                      {currentFeedback.remembered.map((point, idx) => (
+                        <li key={`${idx}-${point}`}>{point}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-sm text-muted">Nothing matched yet. That is okay, revisit the lines.</p>
+                  )}
+                </div>
+
+                {currentFeedback.missed.length > 0 ? (
+                  <div className="rounded-xl border border-accent/30 bg-accent-soft p-3.5">
+                    <p className="mono-label mb-2 text-accent">Worth revisiting</p>
+                    <ul className="list-disc space-y-1.5 pl-4 text-sm leading-relaxed text-ink marker:text-accent/70">
+                      {currentFeedback.missed.map((point, idx) => (
+                        <li key={`${idx}-${point}`}>{point}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : (
+                  <p className="px-1 text-sm font-medium text-muted">You caught every key point.</p>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleAdvance}
+                  className="inline-flex h-11 w-full items-center justify-center rounded-md bg-accent px-5 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-hover cursor-pointer"
+                >
+                  {isLastQuestion ? "Save Memory Card" : "Next question"}
+                </button>
+              </div>
+            ) : null}
+
+            {phase === "error" && errorMessage ? (
+              <div role="alert" aria-live="polite" className="space-y-3 rounded-lg border border-danger/30 bg-paper p-4">
+                <p className="text-sm font-medium text-danger">{errorMessage}</p>
+                <button
+                  type="button"
+                  onClick={handleRetry}
+                  className="inline-flex h-9 items-center rounded-md border border-border-strong bg-surface px-3.5 text-xs font-semibold text-ink transition-colors hover:bg-paper-elevated cursor-pointer"
+                >
+                  Try again
+                </button>
+              </div>
+            ) : null}
+          </>
+        ) : null}
       </div>
     </div>
   );

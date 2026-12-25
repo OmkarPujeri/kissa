@@ -49,7 +49,7 @@ export function CardsShelfClient() {
           </p>
           <div className="pt-2 flex flex-wrap items-center gap-3">
             <Link
-              href="/"
+              href="/listen"
               className="inline-flex items-center justify-center rounded-full bg-accent text-accent-ink px-5 h-10 text-sm font-semibold hover:bg-accent-hover transition-colors"
             >
               Browse stories

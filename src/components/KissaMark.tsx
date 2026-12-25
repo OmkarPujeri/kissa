@@ -4,7 +4,7 @@ export function KissaMark({ size = 32 }: { size?: number }) {
   return (
     <Image
       src="/kissa-mark.png"
-      alt=""
+      alt="Kissa logo"
       width={size}
       height={size}
       priority

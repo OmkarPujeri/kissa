@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import type { Character } from "@/lib/schema";
-import { COLOR_VAR, resolveCharacterColor, type SegmentItem } from "@/lib/types";
+import type { Character, CharacterColor } from "@/lib/schema";
+import { resolveCharacterColor, type SegmentItem } from "@/lib/types";
 
 interface ScriptViewProps {
   characters: Character[];
@@ -12,11 +12,34 @@ interface ScriptViewProps {
   onSelectSegment: (index: number) => void;
 }
 
-const WASH_VAR: Record<string, string> = {
-  ink: "var(--narrator-wash)",
-  lion: "var(--lion-wash)",
-  rabbit: "var(--rabbit-wash)",
-  plum: "var(--plum-wash)",
+const SPEAKER_STYLE: Record<
+  CharacterColor,
+  { text: string; dot: string; badgeBg: string; badgeBorder: string }
+> = {
+  ink: {
+    text: "#F4C95D",
+    dot: "#F4C95D",
+    badgeBg: "rgba(244, 201, 93, 0.12)",
+    badgeBorder: "rgba(244, 201, 93, 0.28)",
+  },
+  lion: {
+    text: "#FBBF24",
+    dot: "#F59E0B",
+    badgeBg: "rgba(245, 158, 11, 0.14)",
+    badgeBorder: "rgba(245, 158, 11, 0.3)",
+  },
+  rabbit: {
+    text: "#93C5FD",
+    dot: "#60A5FA",
+    badgeBg: "rgba(96, 165, 250, 0.14)",
+    badgeBorder: "rgba(96, 165, 250, 0.3)",
+  },
+  plum: {
+    text: "#5EEAD4",
+    dot: "#2DD4BF",
+    badgeBg: "rgba(45, 212, 191, 0.14)",
+    badgeBorder: "rgba(45, 212, 191, 0.3)",
+  },
 };
 
 export function ScriptView({
@@ -29,15 +52,17 @@ export function ScriptView({
   const activeLineRef = useRef<HTMLButtonElement | null>(null);
 
   const characterMeta = useMemo(() => {
-    const map = new Map<string, { name: string; colorVar: string; washVar: string }>();
+    const map = new Map<
+      string,
+      { name: string; text: string; dot: string; badgeBg: string; badgeBorder: string }
+    >();
     let nonNarratorIdx = 0;
     for (const c of characters) {
-      const color = resolveCharacterColor(c, nonNarratorIdx);
+      const key = resolveCharacterColor(c, nonNarratorIdx);
       if (c.id !== "narrator") nonNarratorIdx++;
       map.set(c.id, {
         name: c.name,
-        colorVar: COLOR_VAR[color],
-        washVar: WASH_VAR[color] ?? "var(--narrator-wash)",
+        ...SPEAKER_STYLE[key],
       });
     }
     return map;
@@ -55,16 +80,16 @@ export function ScriptView({
   }, [currentIndex]);
 
   return (
-    <div className="w-full max-w-[66ch] mx-auto px-4 sm:px-6 pt-6 pb-36">
-      <div
-        className="rounded-2xl bg-surface border border-border p-3 sm:p-5 flex flex-col gap-2"
-        style={{ boxShadow: "var(--shadow-card)" }}
-      >
+    <article
+      className="mx-auto w-full rounded-2xl border border-border bg-surface/75 px-3 py-5 text-ink backdrop-blur-sm sm:px-7 sm:py-7"
+      style={{ boxShadow: "var(--shadow-card)" }}
+      aria-label="Story script"
+    >
+      <div className="mx-auto max-w-[65ch] space-y-2">
         {segments.map((seg, i) => {
           const meta = characterMeta.get(seg.speakerId) ?? {
             name: seg.speakerId,
-            colorVar: "var(--ink)",
-            washVar: "var(--narrator-wash)",
+            ...SPEAKER_STYLE.ink,
           };
           const isCurrent = i === currentIndex;
           const isPast = i < currentIndex;
@@ -76,61 +101,61 @@ export function ScriptView({
               type="button"
               onClick={() => onSelectSegment(i)}
               aria-current={isCurrent ? "true" : undefined}
-              style={{
-                backgroundColor: isCurrent ? meta.washVar : undefined,
-              }}
               className={[
-                "scroll-mt-24 scroll-mb-36 w-full text-left rounded-xl px-4 py-3.5 border transition-colors min-h-[44px] cursor-pointer",
+                "group block min-h-[44px] w-full scroll-mt-28 scroll-mb-40 rounded-xl px-4 py-3.5 text-left transition-all cursor-pointer sm:px-5 sm:py-4",
                 isCurrent
-                  ? "border-border-strong opacity-100"
-                  : isPast
-                    ? "bg-transparent border-transparent opacity-65 hover:opacity-95 hover:bg-paper-elevated/60"
-                    : "bg-transparent border-transparent opacity-85 hover:opacity-100 hover:bg-paper-elevated/60",
+                  ? "bg-paper-elevated/95 ring-1 ring-accent/45"
+                  : "hover:bg-paper-elevated/45",
+                isPast && !isCurrent ? "opacity-55 hover:opacity-90" : "",
               ].join(" ")}
             >
-              <span className="flex items-center justify-between gap-3 mb-1.5">
-                <span className="inline-flex items-center gap-2 font-sans text-[12px] font-semibold tracking-[0.07em] uppercase">
+              <span className="mb-2 flex items-center justify-between gap-3">
+                <span
+                  className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.07em]"
+                  style={{
+                    backgroundColor: meta.badgeBg,
+                    borderColor: meta.badgeBorder,
+                    color: meta.text,
+                  }}
+                >
                   <span
                     aria-hidden="true"
-                    className="w-2 h-2 rounded-full shrink-0"
-                    style={{ backgroundColor: meta.colorVar }}
+                    className="h-1.5 w-1.5 shrink-0 rounded-full"
+                    style={{ backgroundColor: meta.dot }}
                   />
-                  <span style={{ color: meta.colorVar }}>{meta.name}</span>
+                  {meta.name}
                 </span>
 
-                <span className="inline-flex items-center gap-2 shrink-0">
+                <span className="inline-flex shrink-0 items-center gap-2">
                   {isCurrent && isPlaying ? (
-                    <span
-                      className="inline-flex items-end gap-[2px] h-3"
-                      aria-label="Speaking"
-                    >
-                      <span
-                        className="eq-bar w-[2px] h-3 rounded-full"
-                        style={{ backgroundColor: meta.colorVar, animationDelay: "0ms" }}
-                      />
-                      <span
-                        className="eq-bar w-[2px] h-3 rounded-full"
-                        style={{ backgroundColor: meta.colorVar, animationDelay: "180ms" }}
-                      />
-                      <span
-                        className="eq-bar w-[2px] h-3 rounded-full"
-                        style={{ backgroundColor: meta.colorVar, animationDelay: "360ms" }}
-                      />
+                    <span className="inline-flex h-3 items-end gap-[2px]" aria-label="Speaking">
+                      {[0, 180, 360].map((delay) => (
+                        <span
+                          key={delay}
+                          className="eq-bar h-3 w-[2px] rounded-full bg-accent"
+                          style={{ animationDelay: `${delay}ms` }}
+                        />
+                      ))}
                     </span>
                   ) : null}
-                  <span className="text-[11px] font-medium text-muted tabular-nums">
-                    {i + 1}
+                  <span className="font-mono text-[10px] text-muted tabular-nums">
+                    {String(i + 1).padStart(2, "0")}
                   </span>
                 </span>
               </span>
 
-              <span className="block font-story text-[20px] sm:text-[22px] leading-[1.7] text-ink">
+              <span
+                className={[
+                  "block font-story text-[20px] leading-[1.78] sm:text-[22px]",
+                  isCurrent ? "text-ink" : "text-ink/85",
+                ].join(" ")}
+              >
                 {seg.text}
               </span>
             </button>
           );
         })}
       </div>
-    </div>
+    </article>
   );
 }

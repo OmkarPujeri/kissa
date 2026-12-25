@@ -4,23 +4,33 @@ export interface MicButtonProps {
   characterName: string;
   disabled?: boolean;
   onOpenAsk: () => void;
+  label?: string;
+  className?: string;
+  fullWidth?: boolean;
 }
 
 export function MicButton({
   characterName,
   disabled = false,
   onOpenAsk,
+  label,
+  className = "",
+  fullWidth = true,
 }: MicButtonProps) {
   return (
     <button
       type="button"
       onClick={onOpenAsk}
       disabled={disabled}
-      className="w-full min-h-[44px] px-5 rounded-full bg-accent text-accent-ink hover:bg-accent-hover text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+      className={[
+        "inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-md bg-accent px-4 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer",
+        fullWidth ? "w-full" : "w-auto",
+        className,
+      ].join(" ")}
     >
       <svg
-        width="16"
-        height="16"
+        width="15"
+        height="15"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -34,7 +44,7 @@ export function MicButton({
         <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
         <line x1="12" x2="12" y1="19" y2="22" />
       </svg>
-      <span className="truncate">Ask {characterName}</span>
+      <span className="truncate">{label ?? `Ask ${characterName}`}</span>
     </button>
   );
 }

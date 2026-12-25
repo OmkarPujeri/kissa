@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { CardsShelfClient } from "@/components/CardsShelfClient";
-import { KissaMark } from "@/components/KissaMark";
 import { SiteHeader } from "@/components/SiteHeader";
 
 export const metadata: Metadata = {
@@ -10,18 +9,18 @@ export const metadata: Metadata = {
 
 export default function CardsPage() {
   return (
-    <div className="min-h-screen flex flex-col text-ink">
+    <div className="flex min-h-screen flex-col text-ink">
       <SiteHeader active="cards" />
 
       <main
         id="main-content"
-        className="flex-1 max-w-6xl w-full mx-auto px-5 sm:px-8 py-12 sm:py-16 space-y-10"
+        className="mx-auto w-full max-w-6xl flex-1 space-y-8 px-4 py-8 sm:px-8 sm:py-10"
       >
-        <header className="space-y-3">
-          <h1 className="font-story text-[40px] sm:text-[48px] leading-[1.08] tracking-[-0.02em] text-ink">
+        <header className="space-y-2">
+          <h1 className="hero-enter font-story text-[38px] leading-[1.04] tracking-[-0.02em] text-ink sm:text-[48px]">
             Memory Cards
           </h1>
-          <p className="text-[17px] leading-[1.6] text-muted max-w-[56ch]">
+          <p className="hero-enter-delay-1 max-w-[56ch] text-[15.5px] leading-[1.6] text-muted">
             Key details you remembered and points worth revisiting from past chapters.
           </p>
         </header>
@@ -29,13 +28,10 @@ export default function CardsPage() {
         <CardsShelfClient />
       </main>
 
-      <footer className="border-t border-border">
-        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-sm text-muted">
-          <div className="inline-flex items-center gap-2">
-            <KissaMark size={20} />
-            <span className="font-medium text-ink">Kissa</span>
-          </div>
-          <p>Saved locally in your browser for quick chapter review.</p>
+      <footer className="border-t border-border bg-paper/80">
+        <div className="mx-auto flex w-full max-w-6xl flex-col items-start justify-between gap-3 px-5 py-8 text-sm text-muted sm:flex-row sm:items-center sm:px-8">
+          <span className="font-story text-[22px] leading-none text-ink">kissa</span>
+          <p className="text-xs">Saved locally in your browser for quick chapter review.</p>
         </div>
       </footer>
     </div>

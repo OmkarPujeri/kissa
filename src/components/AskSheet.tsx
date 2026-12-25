@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { MicButton } from "@/components/MicButton";
 
 export type AskPhase = "idle" | "starting" | "recording" | "thinking" | "answering" | "error";
 
@@ -13,7 +14,6 @@ export interface AskCharacterOption {
 }
 
 interface AskSheetProps {
-  open: boolean;
   phase: AskPhase;
   secondsLeft: number;
   currentLineNumber: number;
@@ -32,11 +32,9 @@ interface AskSheetProps {
   onSubmitText: (text: string) => void;
   onReplayReply: () => void;
   onAskAgain: () => void;
-  onClose: () => void;
 }
 
 export function AskSheet({
-  open,
   phase,
   secondsLeft,
   currentLineNumber,
@@ -55,37 +53,20 @@ export function AskSheet({
   onSubmitText,
   onReplayReply,
   onAskAgain,
-  onClose,
 }: AskSheetProps) {
   const titleId = useId();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [draft, setDraft] = useState("");
 
-  const active =
-    characters.find((c) => c.id === selectedCharacterId) ?? characters[0];
-
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose]);
-
-  useEffect(() => {
-    if (open && micDenied && phase === "idle") {
-      inputRef.current?.focus();
-    }
-  }, [open, micDenied, phase]);
-
-  if (!open || !active) return null;
-
+  const active = characters.find((c) => c.id === selectedCharacterId) ?? characters[0];
   const isBusy = phase === "thinking" || phase === "starting";
   const canType = phase === "idle" || phase === "answering" || phase === "error";
+
+  useEffect(() => {
+    if (micDenied && phase === "idle") inputRef.current?.focus();
+  }, [micDenied, phase]);
+
+  if (!active) return null;
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -100,62 +81,24 @@ export function AskSheet({
   const shownRangeLabel = shownLineCap === 1 ? "Line 1 only" : `Lines 1 to ${shownLineCap} only`;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-6 bg-ink/30 backdrop-blur-[2px]"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        className="w-full sm:max-w-lg rounded-t-[24px] sm:rounded-[24px] bg-surface border border-border overflow-hidden flex flex-col max-h-[88vh]"
-        style={{
-          boxShadow: "var(--shadow-card)",
-          overscrollBehavior: "contain",
-        }}
-      >
-        {/* Header */}
-        <div
-          className="px-5 py-4 border-b border-border flex items-center justify-between gap-3"
-          style={{ backgroundColor: active.washVar }}
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <span
-              className="w-10 h-10 rounded-full text-white font-story text-[18px] inline-flex items-center justify-center shrink-0"
-              style={{ backgroundColor: active.colorVar }}
-              aria-hidden="true"
-            >
-              {active.name.slice(0, 1)}
-            </span>
-            <div className="min-w-0">
-              <h2 id={titleId} className="font-story text-[22px] leading-tight text-ink truncate">
-                Ask {active.name}
-              </h2>
-              <p className="text-xs text-muted truncate">{active.persona}</p>
-            </div>
-          </div>
+    <div className="flex flex-col">
+      <div className="border-b border-border px-4 py-4 sm:px-5">
+        <h2 id={titleId} className="font-story text-[26px] leading-none text-ink">
+          Ask {active.name}
+        </h2>
+        <p className="mt-2 inline-flex items-start gap-1.5 rounded-sm border border-teal/25 bg-teal/5 px-2 py-1 font-mono text-[10px] uppercase leading-relaxed tracking-[0.05em] text-teal">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="mt-0.5 shrink-0">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+          </svg>
+          Spoiler-Free: Knows only up to your current paragraph
+        </p>
+      </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="w-10 h-10 rounded-full border border-border bg-surface/90 text-ink inline-flex items-center justify-center hover:bg-surface transition-colors cursor-pointer shrink-0"
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <line x1="18" y1="6" x2="6" y2="18" />
-              <line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
-          </button>
-        </div>
-
-        {/* Body */}
-        <div className="p-5 overflow-y-auto space-y-5 flex-1">
-          {/* Character switcher */}
-          {characters.length > 1 ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-medium text-muted mr-1">Character:</span>
+      <div className="space-y-4 p-4 sm:p-5">
+        {characters.length > 1 ? (
+          <div>
+            <p className="mono-label mb-2 text-muted">Ask a character</p>
+            <div className="flex flex-wrap gap-1.5">
               {characters.map((c) => {
                 const selected = c.id === active.id;
                 return (
@@ -166,246 +109,194 @@ export function AskSheet({
                     onClick={() => onSelectCharacter(c.id)}
                     aria-pressed={selected}
                     className={[
-                      "inline-flex items-center gap-1.5 rounded-full px-3 h-8 text-xs font-semibold border transition-colors cursor-pointer disabled:opacity-50",
+                      "inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50",
                       selected
-                        ? "bg-accent text-accent-ink border-accent"
-                        : "bg-surface text-ink border-border hover:bg-paper-elevated",
+                        ? "border-accent bg-accent text-accent-ink"
+                        : "border-border bg-surface text-ink hover:border-border-strong",
                     ].join(" ")}
                   >
                     <span
                       aria-hidden="true"
-                      className="w-1.5 h-1.5 rounded-full"
-                      style={{ backgroundColor: selected ? "#FFFFFF" : c.colorVar }}
+                      className="h-1.5 w-1.5 rounded-full"
+                      style={{ backgroundColor: selected ? "var(--accent-ink)" : c.colorVar }}
                     />
                     {c.name}
                   </button>
                 );
               })}
             </div>
-          ) : null}
+          </div>
+        ) : null}
 
-          {/* Idle state: explicit choice between speaking or typing */}
-          {phase === "idle" ? (
-            <div className="rounded-2xl border border-border bg-paper/70 p-4 space-y-3">
-              <div className="space-y-1">
-                <p className="text-sm font-semibold text-ink">
-                  Story is paused at line {currentLineNumber}.
-                </p>
-                <p className="text-xs text-muted leading-relaxed">
-                  {active.name} only knows {currentRangeLabel}, so nothing ahead can be spoiled.
-                  Tap below to speak, or type a question.
-                </p>
-              </div>
-
-              {micError ? (
-                <p role="alert" aria-live="polite" className="text-xs text-danger font-medium">
-                  {micError}
-                </p>
-              ) : null}
-
-              {!micDenied ? (
-                <button
-                  type="button"
-                  onClick={onStartRecording}
-                  className="w-full h-12 rounded-full bg-accent text-accent-ink hover:bg-accent-hover text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-                    <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                    <line x1="12" x2="12" y1="19" y2="22" />
-                  </svg>
-                  Start speaking
-                </button>
-              ) : null}
-            </div>
-          ) : null}
-
-          {/* Starting mic permission */}
-          {phase === "starting" ? (
-            <div className="rounded-2xl border border-border bg-paper/70 p-5 text-center space-y-2" aria-live="polite">
-              <p className="text-sm font-semibold text-ink">Opening microphone…</p>
-              <p className="text-xs text-muted">Allow microphone access if your browser asks.</p>
-            </div>
-          ) : null}
-
-          {/* Recording state: crystal clear Stop & Send + Cancel */}
-          {phase === "recording" ? (
-            <div
-              className="rounded-2xl border p-5 space-y-4"
-              style={{ backgroundColor: "var(--paper)", borderColor: "var(--brand)" }}
-              aria-live="polite"
-            >
-              <div className="flex items-center justify-between gap-3">
-                <span className="inline-flex items-center gap-2 text-sm font-semibold text-brand">
-                  <span className="w-2.5 h-2.5 rounded-full bg-brand animate-pulse" aria-hidden="true" />
-                  Recording your question
-                </span>
-                <span className="text-xs font-semibold text-muted tabular-nums">
-                  {secondsLeft}s left
-                </span>
-              </div>
-
-              <p className="text-xs text-muted">
-                Speak in Hindi, Hinglish, or English. Tap <strong>Stop and send</strong> when you finish.
+        {phase === "idle" ? (
+          <div className="space-y-3 rounded-lg border border-border bg-paper p-4">
+            <p className="text-sm font-semibold text-ink">
+              Story is paused at line {currentLineNumber}.
+            </p>
+            <p className="text-xs leading-relaxed text-muted">
+              {active.name} only knows {currentRangeLabel}, so nothing ahead can be spoiled.
+              Speak or type a question below.
+            </p>
+            {micError ? (
+              <p role="alert" aria-live="polite" className="text-xs font-medium text-danger">
+                {micError}
               </p>
+            ) : null}
+            {!micDenied ? (
+              <MicButton
+                characterName={active.name}
+                label="Start speaking"
+                onOpenAsk={onStartRecording}
+                className="h-11"
+              />
+            ) : (
+              <p className="rounded-md border border-border bg-surface px-3 py-2 text-xs text-muted">
+                Mic is off. Type your question instead.
+              </p>
+            )}
+          </div>
+        ) : null}
 
-              <div className="flex items-center gap-2.5">
-                <button
-                  type="button"
-                  onClick={onStopAndSendRecording}
-                  className="flex-1 h-12 rounded-full bg-brand text-white hover:bg-brand-hover text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                >
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                    <rect x="6" y="6" width="12" height="12" rx="2" />
-                  </svg>
-                  Stop and send
-                </button>
-                <button
-                  type="button"
-                  onClick={onCancelRecording}
-                  className="h-12 px-4 rounded-full border border-border-strong bg-surface text-sm font-medium text-ink hover:bg-paper-elevated transition-colors cursor-pointer"
-                >
-                  Cancel
-                </button>
-              </div>
+        {phase === "starting" ? (
+          <div className="rounded-lg border border-border bg-paper p-4 text-center" aria-live="polite">
+            <p className="text-sm font-semibold text-ink">Opening microphone...</p>
+            <p className="mt-1 text-xs text-muted">Allow microphone access if your browser asks.</p>
+          </div>
+        ) : null}
+
+        {phase === "recording" ? (
+          <div className="space-y-4 rounded-lg border border-accent bg-paper p-4" aria-live="polite">
+            <div className="flex items-center justify-between gap-3">
+              <span className="inline-flex items-center gap-2 text-sm font-semibold text-accent">
+                <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-accent" aria-hidden="true" />
+                Recording your question
+              </span>
+              <span className="font-mono text-xs font-semibold text-muted tabular-nums">
+                {secondsLeft}s left
+              </span>
             </div>
-          ) : null}
-
-          {/* Thinking state */}
-          {phase === "thinking" ? (
-            <div className="rounded-2xl border border-border bg-paper/70 p-5 space-y-3" aria-live="polite">
-              {question ? (
-                <div className="space-y-1">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
-                    You asked
-                  </p>
-                  <p className="text-sm text-ink">{question}</p>
-                </div>
-              ) : (
-                <p className="text-xs text-muted">Transcribing your voice…</p>
-              )}
-              <div className="flex items-center gap-2 text-sm font-semibold text-ink pt-1">
-                <span
-                  className="w-2 h-2 rounded-full animate-pulse"
-                  style={{ backgroundColor: active.colorVar }}
-                  aria-hidden="true"
-                />
-                {active.name} is thinking…
-              </div>
-            </div>
-          ) : null}
-
-          {/* Answering state */}
-          {phase === "answering" ? (
-            <div className="space-y-3" aria-live="polite">
-              {question ? (
-                <div className="rounded-xl border border-border bg-paper/70 px-4 py-3">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted mb-0.5">
-                    You asked
-                  </p>
-                  <p className="text-sm text-ink">{question}</p>
-                </div>
-              ) : null}
-
-              <div
-                className="rounded-2xl border border-border-strong p-4 space-y-3"
-                style={{ backgroundColor: active.washVar }}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className="text-xs font-semibold uppercase tracking-[0.06em]"
-                    style={{ color: active.colorVar }}
-                  >
-                    {active.name} replies
-                  </span>
-                  <span className="text-[11px] text-muted tabular-nums">
-                    {shownRangeLabel}
-                  </span>
-                </div>
-
-                <p className="font-story text-[19px] leading-[1.65] text-ink">
-                  {answer}
-                </p>
-
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={onReplayReply}
-                    className="h-9 px-3.5 rounded-full bg-surface border border-border-strong text-xs font-semibold text-ink inline-flex items-center gap-1.5 hover:bg-paper-elevated transition-colors cursor-pointer"
-                  >
-                    <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                      <polygon points="6 4 20 12 6 20 6 4" />
-                    </svg>
-                    Replay reply
-                  </button>
-                  <button
-                    type="button"
-                    onClick={onAskAgain}
-                    className="h-9 px-3.5 rounded-full bg-transparent border border-border text-xs font-medium text-muted hover:text-ink hover:bg-surface transition-colors cursor-pointer"
-                  >
-                    Ask another
-                  </button>
-                </div>
-              </div>
-            </div>
-          ) : null}
-
-          {/* Error state */}
-          {phase === "error" && error ? (
-            <div role="alert" aria-live="polite" className="rounded-2xl border border-danger/30 bg-paper p-4 space-y-3">
-              <p className="text-sm font-medium text-danger">{error}</p>
+            <p className="text-xs leading-relaxed text-muted">
+              Speak in Hindi, Hinglish, English, or Marathi. Tap Stop and send when you finish.
+            </p>
+            <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={onAskAgain}
-                className="h-9 px-4 rounded-full border border-border-strong bg-surface text-xs font-semibold text-ink hover:bg-paper-elevated transition-colors cursor-pointer"
+                onClick={onStopAndSendRecording}
+                className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-md bg-accent text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-hover cursor-pointer"
               >
-                Try again
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <rect x="6" y="6" width="12" height="12" rx="2" />
+                </svg>
+                Stop and send
+              </button>
+              <button
+                type="button"
+                onClick={onCancelRecording}
+                className="inline-flex h-11 items-center rounded-md border border-border-strong bg-surface px-4 text-sm font-medium text-ink transition-colors hover:bg-paper-elevated cursor-pointer"
+              >
+                Cancel
               </button>
             </div>
-          ) : null}
+          </div>
+        ) : null}
 
-          {/* Typed question input (always available when idle, answering, or error) */}
-          {canType ? (
-            <form onSubmit={handleSubmit} className="space-y-2 pt-1 border-t border-border">
-              <label htmlFor={`${titleId}-input`} className="block text-xs font-medium text-muted">
-                {micDenied ? `Type your question for ${active.name}` : `Or type a question for ${active.name}`}
-              </label>
-              <div className="flex items-center gap-2">
-                <input
-                  ref={inputRef}
-                  id={`${titleId}-input`}
-                  type="text"
-                  autoComplete="off"
-                  value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
-                  placeholder={`Ask ${active.name} something…`}
-                  className="flex-1 min-w-0 h-11 px-4 rounded-full border border-border-strong bg-paper text-sm text-ink placeholder:text-muted/80"
-                />
+        {phase === "thinking" ? (
+          <div className="space-y-2 rounded-lg border border-border bg-paper p-4" aria-live="polite">
+            {question ? (
+              <>
+                <p className="mono-label text-muted">You asked</p>
+                <p className="text-sm text-ink">{question}</p>
+              </>
+            ) : (
+              <p className="text-xs text-muted">Transcribing your voice...</p>
+            )}
+            <p className="flex items-center gap-2 pt-1 text-sm font-semibold text-ink">
+              <span className="h-2 w-2 animate-pulse rounded-full" style={{ backgroundColor: active.colorVar }} aria-hidden="true" />
+              {active.name} is thinking...
+            </p>
+          </div>
+        ) : null}
+
+        {phase === "answering" ? (
+          <div className="space-y-3" aria-live="polite">
+            {question ? (
+              <div className="rounded-lg border border-border bg-paper px-3.5 py-2.5">
+                <p className="mono-label mb-1 text-muted">You asked</p>
+                <p className="text-sm text-ink">{question}</p>
+              </div>
+            ) : null}
+            <div className="rounded-lg border border-border-strong p-4" style={{ backgroundColor: active.washVar }}>
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold uppercase tracking-[0.06em]" style={{ color: active.colorVar }}>
+                  {active.name} replies
+                </span>
+                <span className="font-mono text-[10px] text-muted tabular-nums">{shownRangeLabel}</span>
+              </div>
+              <p className="font-story text-[19px] leading-[1.65] text-ink">{answer}</p>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
                 <button
-                  type="submit"
-                  disabled={!draft.trim()}
-                  className="h-11 px-5 rounded-full bg-accent text-accent-ink text-sm font-semibold hover:bg-accent-hover transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+                  type="button"
+                  onClick={onReplayReply}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border-strong bg-surface px-3 text-xs font-semibold text-ink transition-colors hover:bg-paper-elevated cursor-pointer"
                 >
-                  Send
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <polygon points="6 4 20 12 6 20 6 4" />
+                  </svg>
+                  Replay reply
+                </button>
+                <button
+                  type="button"
+                  onClick={onAskAgain}
+                  className="inline-flex h-9 items-center rounded-md border border-border px-3 text-xs font-medium text-muted transition-colors hover:bg-paper hover:text-ink cursor-pointer"
+                >
+                  Ask another
                 </button>
               </div>
-            </form>
-          ) : null}
-        </div>
+            </div>
+          </div>
+        ) : null}
 
-        {/* Footer */}
-        <div className="px-5 py-3.5 border-t border-border bg-paper/60 flex items-center justify-between gap-3">
-          <p className="text-xs text-muted truncate">
-            Mic audio is never saved.
-          </p>
-          <button
-            type="button"
-            onClick={onClose}
-            className="h-10 px-5 rounded-full border border-border-strong bg-surface text-sm font-semibold text-ink hover:bg-paper-elevated transition-colors cursor-pointer shrink-0"
-          >
-            Resume story
-          </button>
-        </div>
+        {phase === "error" && error ? (
+          <div role="alert" aria-live="polite" className="space-y-3 rounded-lg border border-danger/30 bg-paper p-4">
+            <p className="text-sm font-medium text-danger">{error}</p>
+            <button
+              type="button"
+              onClick={onAskAgain}
+              className="inline-flex h-9 items-center rounded-md border border-border-strong bg-surface px-3.5 text-xs font-semibold text-ink transition-colors hover:bg-paper-elevated cursor-pointer"
+            >
+              Try again
+            </button>
+          </div>
+        ) : null}
+
+        {canType ? (
+          <form onSubmit={handleSubmit} className="space-y-2 border-t border-border pt-4">
+            <label htmlFor={`${titleId}-input`} className="block text-xs font-medium text-muted">
+              {micDenied ? `Type your question for ${active.name}` : `Or type a question for ${active.name}`}
+            </label>
+            <div className="flex items-center gap-2">
+              <input
+                ref={inputRef}
+                id={`${titleId}-input`}
+                type="text"
+                autoComplete="off"
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                placeholder={`Ask ${active.name} something...`}
+                className="h-11 min-w-0 flex-1 rounded-md border border-border-strong bg-paper px-3.5 text-sm text-ink placeholder:text-muted/80 focus:border-ink focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={!draft.trim()}
+                className="inline-flex h-11 shrink-0 items-center rounded-md bg-accent px-4 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+              >
+                Send
+              </button>
+            </div>
+          </form>
+        ) : null}
+
+        <p className="text-[11px] text-muted">Mic audio is never saved.</p>
       </div>
     </div>
   );

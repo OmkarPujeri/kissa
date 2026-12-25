@@ -29,20 +29,19 @@ export function MemoryCard({ card, compact = false, onClose }: MemoryCardProps) 
 
   return (
     <article
-      className="rounded-2xl border border-border-strong bg-surface p-5 text-ink font-sans"
+      className="rounded-2xl border border-border-strong bg-surface p-5 font-sans text-ink"
       style={compact ? undefined : { boxShadow: "var(--shadow-card)" }}
     >
       <div className={compact ? "space-y-3" : "space-y-4"}>
-        {/* Header */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-3">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
+            <span className="font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-accent">
               Memory Card
             </span>
             {dateLabel ? (
               <time
                 dateTime={card.savedAt}
-                className="text-xs font-medium text-muted tabular-nums"
+                className="font-mono text-xs font-medium text-muted tabular-nums"
               >
                 {dateLabel}
               </time>
@@ -53,16 +52,14 @@ export function MemoryCard({ card, compact = false, onClose }: MemoryCardProps) 
           </h3>
         </div>
 
-        {/* What you remembered */}
         <section
           aria-label="What you remembered"
-          className="rounded-xl border border-border bg-paper p-3.5 space-y-2"
-          style={{ backgroundColor: "var(--narrator-wash)" }}
+          className="space-y-2 rounded-xl border border-teal/25 bg-teal/10 p-3.5"
         >
-          <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.06em] text-ink">
+          <div className="flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-teal">
             <svg
-              width="14"
-              height="14"
+              width="13"
+              height="13"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -70,7 +67,7 @@ export function MemoryCard({ card, compact = false, onClose }: MemoryCardProps) 
               strokeLinecap="round"
               strokeLinejoin="round"
               aria-hidden="true"
-              className="text-ink shrink-0"
+              className="shrink-0"
             >
               <polyline points="20 6 9 17 4 12" />
             </svg>
@@ -78,29 +75,27 @@ export function MemoryCard({ card, compact = false, onClose }: MemoryCardProps) 
           </div>
 
           {card.remembered.length > 0 ? (
-            <ul className="space-y-1.5 pl-4 list-disc text-sm text-ink leading-relaxed marker:text-muted">
+            <ul className="list-disc space-y-1.5 pl-4 text-sm leading-relaxed text-ink marker:text-teal">
               {card.remembered.map((item, idx) => (
                 <li key={`${idx}-${item}`}>{item}</li>
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-muted leading-relaxed">
+            <p className="text-sm leading-relaxed text-muted">
               Nothing matched yet. That is okay, revisit the lines below.
             </p>
           )}
         </section>
 
-        {/* Worth revisiting */}
         {card.missed.length > 0 ? (
           <section
             aria-label="Worth revisiting"
-            className="rounded-xl border border-brand/20 bg-paper p-3.5 space-y-2"
-            style={{ backgroundColor: "var(--lion-wash)" }}
+            className="space-y-2 rounded-xl border border-accent/30 bg-accent-soft p-3.5"
           >
-            <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.06em] text-brand">
+            <div className="flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-accent">
               <svg
-                width="14"
-                height="14"
+                width="13"
+                height="13"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -116,25 +111,24 @@ export function MemoryCard({ card, compact = false, onClose }: MemoryCardProps) 
               <span>Worth revisiting</span>
             </div>
 
-            <ul className="space-y-1.5 pl-4 list-disc text-sm text-ink leading-relaxed marker:text-brand/70">
+            <ul className="list-disc space-y-1.5 pl-4 text-sm leading-relaxed text-ink marker:text-accent">
               {card.missed.map((item, idx) => (
                 <li key={`${idx}-${item}`}>{item}</li>
               ))}
             </ul>
           </section>
         ) : (
-          <p className="text-sm font-medium text-muted px-1">
+          <p className="px-1 text-sm font-medium text-teal">
             You caught every key point.
           </p>
         )}
 
-        {/* Optional Done action */}
         {onClose ? (
-          <div className="pt-1 flex justify-end">
+          <div className="flex justify-end pt-1">
             <button
               type="button"
               onClick={onClose}
-              className="h-10 px-5 rounded-full border border-border-strong bg-surface text-sm font-semibold text-ink hover:bg-paper-elevated transition-colors cursor-pointer"
+              className="h-10 cursor-pointer rounded-full border border-border-strong bg-paper px-5 text-sm font-semibold text-ink transition-colors hover:bg-paper-elevated"
             >
               Done
             </button>

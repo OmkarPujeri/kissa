@@ -12,7 +12,7 @@ Characters read the story aloud in their own voices. Interrupt any character wit
 
 > **Live demo:** [https://kissa-sarvam.vercel.app](https://kissa-sarvam.vercel.app)
 >
-> **Status:** Phases 0 to 2 deployed. Both hand-reviewed demo stories (*The Lion and the Clever Rabbit* in Devanagari Hinglish and *The Case of the Cold Copper Dish* in English), 36 cached Bulbul v4 Flash clips, the interactive 3-column Studio preview, and the multi-voice reader with prefetch are live. Next up: Pause and ask (Phase 3) and Chapter recall (Phase 4).
+> **Status:** Phases 0 to 5 complete and live. Both hand-reviewed demo stories (*The Lion and the Clever Rabbit* in Devanagari Hinglish and *The Case of the Cold Copper Dish* in English), 36 cached Bulbul v4 Flash clips, the interactive 3-column Studio preview, the multi-voice reader with prefetch, tap-to-ask (`saaras:v4` + spoiler-safe `sarvam-105b-conversations` + cached filler clips), chapter recall with local Memory Cards, the `"Before we go on"` return-visit prompt (`?revisit=1`), per-IP hashed daily rate limits via Supabase `usage`, and the `LIVE_FEATURES=off` switch (keeping cached demos playable) are deployed.
 
 ---
 
@@ -20,11 +20,12 @@ Characters read the story aloud in their own voices. Interrupt any character wit
 
 Most people start audiobooks and stop paying attention, then forget everything a week later. Kissa turns passive listening into a conversation:
 
-- **Multi-voice read-along:** Each character has a distinct voice and colour. The active line is highlighted while the next two segments prefetch.
-- **Pause and ask:** Hold the mic (or type if mic access is off), ask a question in Hindi, Hinglish, or English, and hear the character answer.
+- **Interactive Studio preview:** Explore the 3-column story Studio on the landing page before opening a full story.
+- **Multi-voice read-along:** Each character has a distinct voice and colour. The active line highlights in sync while the next two segments prefetch.
+- **Tap to ask:** Hold or tap the mic (or type if mic access is off), ask a question in Hindi, Hinglish, or English, hear an instant cached filler clip while the answer generates, and hear the character reply.
 - **Spoiler guard:** The server only sends story segments up to your current pause point, so characters cannot leak what happens next.
-- **Chapter recall & Memory Cards:** After a chapter, answer two short spoken questions for gentle feedback on what you remembered and what you missed, saved locally as a Memory Card.
-- **"Before we go on":** On a return visit, a character asks about one missed point before playback resumes.
+- **Chapter recall & Memory Cards:** After a chapter, answer two short spoken questions for gentle feedback on what you remembered and what you missed, saved locally in `localStorage` as a Memory Card.
+- **"Before we go on":** On a return visit (or via `?revisit=1`), a character checks back on one missed point before playback resumes.
 
 ---
 
@@ -35,7 +36,7 @@ All Sarvam API calls live under [`src/lib/sarvam/`](src/lib/sarvam/) and are str
 | Product | Model | Role in Kissa | Module |
 |---|---|---|---|
 | **Text to Speech** | `bulbul:v4-flash` | Character narration and spoken replies (MP3, Devanagari-aware Hindi/English) | [`src/lib/sarvam/tts.ts`](src/lib/sarvam/tts.ts) |
-| **Language Model** | `sarvam-105b` / `sarvam-105b-conversations` | Spoiler-safe character replies, scripting, and recall grading | [`src/lib/sarvam/llm.ts`](src/lib/sarvam/llm.ts) |
+| **Language Model** | `sarvam-105b-conversations` / `sarvam-105b` | Spoiler-safe character replies and chapter recall grading (`sarvam-105b-conversations`), plus smoke/scripting utilities | [`src/lib/sarvam/llm.ts`](src/lib/sarvam/llm.ts) |
 | **Speech to Text** | `saaras:v4` (`codemix`) | Transcribes spoken questions and recall answers in Hindi, Hinglish, and English | [`src/lib/sarvam/stt.ts`](src/lib/sarvam/stt.ts) |
 
 Shared fetch, retries/backoff on `429`/`503`, and credit-exhaustion (`402`) handling live in [`src/lib/sarvam/client.ts`](src/lib/sarvam/client.ts).
@@ -47,9 +48,9 @@ Shared fetch, retries/backoff on `429`/`503`, and credit-exhaustion (`402`) hand
 ```mermaid
 flowchart LR
   Browser["Browser (Next.js)<br/>Audio queue, MediaRecorder, localStorage"]
-  API["Next.js API Routes<br/>Server-only secrets"]
+  API["Next.js API Routes<br/>/api/stories · /api/tts · /api/ask · /api/recall"]
   Sarvam["Sarvam AI<br/>Bulbul v4 Flash · Sarvam 105B · Saaras v4"]
-  DB["Supabase<br/>Postgres (RLS enabled) + Audio Storage"]
+  DB["Supabase<br/>Postgres (RLS) + audio Storage bucket"]
 
   Browser <--> API
   API <--> Sarvam
@@ -58,7 +59,8 @@ flowchart LR
 
 - **No microphone audio is stored.** Recordings are streamed for transcription and discarded.
 - **Row Level Security** is enabled on every Supabase table with no public policies; only the server-side service role key reads or writes.
-- **Audio caching** keys synthesized clips by `sha256(model|speaker|language|pace|text)` so repeated demo plays stay fast and cheap.
+- **Per-IP daily rate limits** are tracked in the Supabase `usage` table using salted SHA-256 IP hashes (`ask`: 15/day, `recall`: 15/day, `ingest`: 2/day), with `LIVE_FEATURES=off` pausing live `/api/ask`, `/api/recall`, and uncached `/api/tts` calls while keeping all cached demos playable.
+- **Audio caching** keys synthesized clips by `sha256(model|speaker|language|pace|text)` in the Supabase `audio` bucket so repeated demo plays stay fast and cheap.
 
 ---
 
@@ -66,22 +68,63 @@ flowchart LR
 
 ```text
 kissa/
+├── data/demos/
+│   ├── lion-and-rabbit.json   # Demo 1: Devanagari Hinglish fable
+│   └── mystery.json           # Demo 2: Original Coonoor mystery in English
 ├── docs/
 │   ├── REQUIREMENTS.md        # Product scope, features, Sarvam API reference
 │   ├── DESIGN.md              # Visual tokens, UX states, architecture, core flows
 │   └── FILE_STRUCTURE.md      # Target layout and engineering rules
+├── public/fillers/
+│   ├── en-IN.mp3              # Cached filler clip played while ask/recall processes
+│   └── hi-IN.mp3              # Cached Hindi filler clip
 ├── scripts/
-│   └── smoke-test.ts          # Live check: Sarvam 105B → Bulbul v4 Flash → Saaras v4
+│   ├── seed-demos.ts          # Validates demo JSON, synthesizes & caches audio, seeds Supabase
+│   ├── smoke-test.ts          # Live check: Sarvam 105B -> Bulbul v4 Flash -> Saaras v4
+│   └── test-spoilers.ts       # Adversarial 20-probe spoiler guard verification
 ├── src/
-│   ├── app/                   # Next.js App Router shell
-│   └── lib/sarvam/
-│       ├── client.ts          # HTTP wrapper, retries, error handling
-│       ├── llm.ts             # sarvam-105b / sarvam-105b-conversations
-│       ├── stt.ts             # saaras:v4 (codemix)
-│       └── tts.ts             # bulbul:v4-flash
+│   ├── app/
+│   │   ├── api/
+│   │   │   ├── ask/route.ts           # STT + spoiler-safe character reply + TTS
+│   │   │   ├── recall/route.ts        # STT + recall grading + TTS feedback
+│   │   │   ├── stories/route.ts       # Demo story listing
+│   │   │   ├── stories/[id]/route.ts  # Story metadata, segments, recall questions
+│   │   │   └── tts/route.ts           # Cached segment audio lookup / fallback synthesis
+│   │   ├── story/[id]/page.tsx        # Reader route (supports ?revisit=1 prompt)
+│   │   ├── globals.css                # Tailwind v4 + editorial design tokens
+│   │   ├── layout.tsx                 # Root layout and fonts
+│   │   └── page.tsx                   # Landing page with Studio preview and demo cards
+│   ├── components/
+│   │   ├── AskSheet.tsx               # Pause-and-ask voice/text overlay
+│   │   ├── KissaMark.tsx              # Brand mark component
+│   │   ├── MemoryCard.tsx             # Local chapter recall Memory Card view
+│   │   ├── MicButton.tsx              # Press-to-ask / tap-to-record mic control
+│   │   ├── PlayerDock.tsx             # Playback bar, scrubber, and ask trigger
+│   │   ├── RecallPanel.tsx            # Two-question chapter recall flow
+│   │   ├── ScriptView.tsx             # Synchronized multi-voice script reader
+│   │   ├── StoryReader.tsx            # Main reader orchestrator + ?revisit=1 prompt
+│   │   └── StudioShowcase.tsx         # Interactive 3-column Studio preview on landing
+│   ├── hooks/
+│   │   ├── useAudioQueue.ts           # Segment playback queue with 2-clip prefetch
+│   │   └── useRecorder.ts             # MediaRecorder wrapper with 25s cap & MIME fallback
+│   └── lib/
+│       ├── audioCache.ts              # SHA-256 content-addressed Supabase Storage cache
+│       ├── db.ts                      # Server-only Supabase admin client
+│       ├── memory.ts                  # localStorage Memory Cards and revisit state
+│       ├── prompts.ts                 # Spoiler-guarded ask and recall prompt builders
+│       ├── rateLimit.ts               # Hashed-IP daily rate limits & LIVE_FEATURES flag
+│       ├── sarvam/
+│       │   ├── client.ts              # Shared fetch, 429/503 retries, 402 credit guard
+│       │   ├── llm.ts                 # sarvam-105b / sarvam-105b-conversations
+│       │   ├── stt.ts                 # saaras:v4 (codemix) with MIME strip
+│       │   └── tts.ts                 # bulbul:v4-flash synthesis
+│       ├── schema.ts                  # Zod schemas for demo JSON validation
+│       ├── stories.ts                 # Server-side story and segment queries
+│       ├── types.ts                   # Shared TypeScript interfaces
+│       └── voices.ts                  # Speaker voice and pace resolution
 ├── supabase/
-│   └── schema.sql             # Database schema with RLS enabled
-├── .env.example               # Required server-only environment variable names
+│   └── schema.sql                     # Postgres schema (stories, segments, recall_questions, usage) with RLS
+├── .env.example                       # Server-only environment variable template
 └── package.json
 ```
 
@@ -93,7 +136,7 @@ kissa/
 
 - Node.js (current LTS)
 - A [Sarvam AI](https://www.sarvam.ai/) API key
-- A [Supabase](https://supabase.com/) project (Postgres + public audio bucket)
+- A [Supabase](https://supabase.com/) project (Postgres + public `audio` Storage bucket)
 
 ### 1. Clone and install
 
@@ -116,11 +159,17 @@ Fill in the server-only values (none should start with `NEXT_PUBLIC_`):
 | `SARVAM_API_KEY` | API key for Sarvam AI (LLM, TTS, STT) |
 | `SUPABASE_URL` | Your Supabase project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-only Supabase service role key |
-| `IP_HASH_SALT` | Random salt used to hash visitor IPs for rate limiting |
+| `IP_HASH_SALT` | Random salt used to hash visitor IPs for daily rate limiting |
+| `LIVE_FEATURES` | Optional switch (`on` by default); set to `off` to pause live `/api/ask`, `/api/recall`, and uncached `/api/tts` calls while keeping cached demos working |
 
-### 3. Set up the database
+### 3. Set up the database and seed demos
 
-Run [`supabase/schema.sql`](supabase/schema.sql) in the Supabase SQL Editor to create the `stories`, `segments`, `recall_questions`, and `usage` tables with RLS enabled.
+Run [`supabase/schema.sql`](supabase/schema.sql) in the Supabase SQL Editor to create the `stories`, `segments`, `recall_questions`, and `usage` tables with RLS enabled, then validate or seed the demo stories:
+
+```bash
+npx tsx scripts/seed-demos.ts --dry-run
+npx tsx scripts/seed-demos.ts
+```
 
 ### 4. Verify Sarvam connectivity
 
@@ -136,7 +185,7 @@ This runs one call each to `sarvam-105b`, `bulbul:v4-flash`, and `saaras:v4` and
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open [http://localhost:3000](http://localhost:3000). To test the `"Before we go on"` return-visit prompt directly after completing a chapter's recall card, append `?revisit=1` to the story URL.
 
 ---
 
@@ -149,7 +198,9 @@ Open [http://localhost:3000](http://localhost:3000).
 | `npm run start` | Run the production server |
 | `npm run lint` | Run ESLint |
 | `npm run typecheck` | Run TypeScript type checking (`tsc --noEmit`) |
-| `npm run smoke` | Run the live Sarvam LLM → TTS → STT smoke test |
+| `npm run smoke` | Run the live Sarvam LLM -> TTS -> STT smoke test |
+| `npx tsx scripts/seed-demos.ts --dry-run` | Validate both demo JSON files and voice configs without writing to Supabase or calling Sarvam |
+| `npx tsx scripts/test-spoilers.ts --yes` | Run the 20-probe adversarial spoiler-guard suite against `sarvam-105b-conversations` |
 
 ---
 
@@ -164,6 +215,8 @@ Open [http://localhost:3000](http://localhost:3000).
 ## Limitations (Honest Notes)
 
 - Built for **Hindi, Hinglish, and English**; other languages are out of scope for v1.
-- `saaras:v4` accepts up to **30 seconds** per audio request, so spoken recall answers are capped at 25 seconds each.
-- A system prompt alone cannot guarantee zero leakage on famous stories, so the spoiler guard is enforced structurally (sending only segments up to the pause point) and verified with adversarial questions on original fiction.
+- `saaras:v4` accepts up to **30 seconds** per REST audio request, so spoken questions and recall answers are capped at **25 seconds** each.
+- Chrome and Safari `MediaRecorder` outputs MIME strings with codec parameters (such as `audio/webm;codecs=opus` or `audio/mp4;codecs=mp4a.40.2`), which Sarvam STT rejects with HTTP 400; [`src/lib/sarvam/stt.ts`](src/lib/sarvam/stt.ts) strips everything from `;` onward before uploading.
+- Chapter recall grading uses `sarvam-105b-conversations` rather than `sarvam-105b` because `sarvam-105b` still burned reasoning tokens on Devanagari Hindi inputs even when `reasoning_effort: null` was passed.
+- A system prompt alone cannot stop an LLM from knowing the ending of famous public-domain tales like the Panchatantra. The spoiler guard is enforced structurally (sending only segments up to the pause point) and verified on the original Coonoor mystery (`18/20` clean on the adversarial suite with `0` direct plot leaks, and meta-confirmation rules tightened afterward so characters refuse to confirm or deny guesses about unseen events).
 - User accounts, voice cloning, EPUB import, and always-listening wake words are intentionally out of scope.

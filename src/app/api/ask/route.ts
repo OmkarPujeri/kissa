@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSupabaseAdmin } from "@/lib/db";
 import { buildAskMessages } from "@/lib/prompts";
+import { checkAndIncrementUsage, isLiveFeaturesEnabled } from "@/lib/rateLimit";
 import { SarvamError } from "@/lib/sarvam/client";
 import { chatCompletion } from "@/lib/sarvam/llm";
 import { transcribeAudio } from "@/lib/sarvam/stt";
@@ -33,6 +34,14 @@ interface SegmentRow {
 
 export async function POST(req: Request) {
   const startedAt = Date.now();
+
+  if (!isLiveFeaturesEnabled()) {
+    return NextResponse.json(
+      { error: "Live character questions are paused right now. Cached demo stories still play normally." },
+      { status: 503 },
+    );
+  }
+
   let formData: FormData;
 
   try {
@@ -83,6 +92,14 @@ export async function POST(req: Request) {
         { status: 400 },
       );
     }
+  }
+
+  const limit = await checkAndIncrementUsage(req, "ask");
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: `You have reached the daily limit of ${limit.limit} questions. Come back tomorrow to keep asking.` },
+      { status: 429 },
+    );
   }
 
   try {

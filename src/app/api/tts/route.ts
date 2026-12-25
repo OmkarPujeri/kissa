@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getOrCreateCachedAudio } from "@/lib/audioCache";
 import { getSupabaseAdmin } from "@/lib/db";
+import { isLiveFeaturesEnabled } from "@/lib/rateLimit";
 import type { Character, LanguageCode } from "@/lib/schema";
 import { resolveVoice } from "@/lib/voices";
 
@@ -53,6 +54,13 @@ export async function POST(req: Request) {
     const segment = segData as SegmentRow;
     if (segment.audio_url) {
       return NextResponse.json({ audioUrl: segment.audio_url, cacheHit: true });
+    }
+
+    if (!isLiveFeaturesEnabled()) {
+      return NextResponse.json(
+        { error: "Live audio generation is paused right now. Pre-cached demo lines still play normally." },
+        { status: 503 },
+      );
     }
 
     const { data: storyData, error: storyErr } = await supabase

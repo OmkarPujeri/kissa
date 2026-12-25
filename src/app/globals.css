@@ -1,54 +1,72 @@
 @import "tailwindcss";
 
 :root {
+  color-scheme: light dark;
   --paper: #f6f7f3;
-  --paper-elevated: #eceee8;
-  --border: #d8ddd3;
-  --ink: #1c2321;
-  --muted: #56615d;
-  --leaf: #2f6b4f;
+  --surface: #ffffff;
+  --paper-elevated: #eceee7;
+  --border: #dfe4da;
+  --border-strong: #c9d1c2;
+  --ink: #161d1a;
+  --muted: #55615c;
+  --leaf: #235c41;
+  --leaf-hover: #1b4a34;
+  --leaf-soft: #e6f0ea;
   --leaf-ink: #f6f7f3;
   --lion: #9a4d17;
   --rabbit: #2a569c;
   --plum: #69468a;
   --danger: #9e2a2b;
+  --shadow-card: 0 1px 2px rgba(22, 29, 26, 0.04), 0 8px 24px -12px rgba(22, 29, 26, 0.1);
+  --shadow-dock: 0 -4px 20px -8px rgba(22, 29, 26, 0.08);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #17201d;
-    --paper-elevated: #1f2a26;
-    --border: #2e3b36;
-    --ink: #e8ece6;
-    --muted: #a3afa9;
+    --paper: #111815;
+    --surface: #18211d;
+    --paper-elevated: #1f2b26;
+    --border: #27352f;
+    --border-strong: #384a42;
+    --ink: #edf0ec;
+    --muted: #9ba7a1;
     --leaf: #7bc4a0;
-    --leaf-ink: #121a17;
+    --leaf-hover: #92d0b1;
+    --leaf-soft: #1d3328;
+    --leaf-ink: #0f1713;
     --lion: #e5a06a;
     --rabbit: #8fb4ee;
     --plum: #c3a3e0;
     --danger: #f08c8d;
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.25), 0 12px 28px -12px rgba(0, 0, 0, 0.45);
+    --shadow-dock: 0 -6px 24px -8px rgba(0, 0, 0, 0.4);
   }
 }
 
 @theme inline {
   --color-paper: var(--paper);
+  --color-surface: var(--surface);
   --color-paper-elevated: var(--paper-elevated);
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-leaf: var(--leaf);
+  --color-leaf-hover: var(--leaf-hover);
+  --color-leaf-soft: var(--leaf-soft);
   --color-leaf-ink: var(--leaf-ink);
   --color-lion: var(--lion);
   --color-rabbit: var(--rabbit);
   --color-plum: var(--plum);
   --color-danger: var(--danger);
   --font-story: var(--font-tiro-devanagari-hindi), Georgia, serif;
-  --font-sans: var(--font-mukta), system-ui, sans-serif;
+  --font-sans: var(--font-mukta), system-ui, -apple-system, sans-serif;
 }
 
 html {
   background: var(--paper);
   color: var(--ink);
+  scroll-behavior: smooth;
 }
 
 body {
@@ -57,6 +75,23 @@ body {
   font-family: var(--font-sans);
   font-size: 16px;
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overflow-x: hidden;
+}
+
+::selection {
+  background: var(--leaf-soft);
+  color: var(--ink);
+}
+
+input,
+textarea {
+  caret-color: var(--leaf);
+}
+
+button,
+a {
+  touch-action: manipulation;
 }
 
 :focus-visible {
@@ -64,10 +99,30 @@ body {
   outline-offset: 2px;
 }
 
+@keyframes eq-bar {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.eq-bar {
+  transform-origin: bottom;
+  animation: eq-bar 0.9s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  * {
-    scroll-behavior: auto !important;
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
   }
 }

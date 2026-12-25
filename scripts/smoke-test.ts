@@ -12,7 +12,7 @@ async function main() {
   }
 
   if (!process.env.SARVAM_API_KEY) {
-    console.error("SARVAM_API_KEY is not set in .env.local — cannot run live smoke test.");
+    console.error("SARVAM_API_KEY is not set in .env.local; cannot run live smoke test.");
     process.exit(1);
   }
 
@@ -24,7 +24,7 @@ async function main() {
     messages: [{ role: "user", content: "Reply with exactly: Kissa is ready." }],
     maxTokens: 200,
   });
-  console.log(`LLM: ${Date.now() - t}ms — ${chat.content}`);
+  console.log(`LLM: ${Date.now() - t}ms; ${chat.content}`);
 
   t = Date.now();
   const speech = await synthesizeSpeech({
@@ -36,7 +36,7 @@ async function main() {
   const audioPath = ".smoke/tts.mp3";
   await mkdir(dirname(audioPath), { recursive: true });
   await writeFile(audioPath, speech.audio);
-  console.log(`TTS: ${Date.now() - t}ms — ${speech.audio.length} bytes`);
+  console.log(`TTS: ${Date.now() - t}ms; ${speech.audio.length} bytes`);
   console.log(`saved: ${audioPath}`);
 
   t = Date.now();
@@ -45,7 +45,7 @@ async function main() {
     ? new File([buf], "tts.mp3", { type: "audio/mpeg" })
     : new Blob([buf], { type: "audio/mpeg" });
   const stt = await transcribeAudio({ file });
-  console.log(`STT: ${Date.now() - t}ms — transcript: ${stt.transcript} (lang ${stt.languageCode})`);
+  console.log(`STT: ${Date.now() - t}ms; transcript: ${stt.transcript} (lang ${stt.languageCode})`);
 
   console.log(`DONE in ${Date.now() - startedAt}ms`);
 }

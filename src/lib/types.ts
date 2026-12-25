@@ -21,7 +21,7 @@ export interface SegmentItem {
   audioUrl: string | null;
 }
 
-// Public recall question shape — never includes key_points (server-side only).
+// Public recall question shape; never includes key_points (server-side only).
 export interface RecallQuestionPublic {
   id: string;
   position: number;

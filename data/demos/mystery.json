@@ -92,7 +92,7 @@
     {
       "idx": 9,
       "speaker_id": "tara",
-      "text": "I know why it is odd! Only one person in this entire bakery writes with violet ink—and your right thumb is stained with it right now!",
+      "text": "I know why it is odd! Only one person in this entire bakery writes with violet ink, and your right thumb is stained with it right now!",
       "pace": 1.05,
       "pause_after_ms": 500
     },
@@ -127,7 +127,7 @@
     {
       "idx": 14,
       "speaker_id": "devi",
-      "text": "When the lights blinked off at seven-thirty, the display chiller started warming up fast—and the saffron cream would have melted in minutes.",
+      "text": "When the lights blinked off at seven-thirty, the display chiller started warming up fast, and the saffron cream would have melted in minutes.",
       "pace": 0.95,
       "pause_after_ms": 500
     },
@@ -148,7 +148,7 @@
     {
       "idx": 17,
       "speaker_id": "devi",
-      "text": "I tucked the cold backup dish onto the shelf to save a spot for the tray—and next time, peek in the freezer before blaming the accountant!",
+      "text": "I tucked the cold backup dish onto the shelf to save a spot for the tray, and next time, peek in the freezer before blaming the accountant!",
       "pace": 0.95,
       "pause_after_ms": 500
     }

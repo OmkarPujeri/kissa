@@ -8,7 +8,7 @@ interface ScriptViewProps {
   characters: Character[];
   segments: SegmentItem[];
   currentIndex: number;
-  isActive: boolean;
+  isPlaying: boolean;
   onSelectSegment: (index: number) => void;
 }
 
@@ -16,7 +16,7 @@ export function ScriptView({
   characters,
   segments,
   currentIndex,
-  isActive,
+  isPlaying,
   onSelectSegment,
 }: ScriptViewProps) {
   const activeLineRef = useRef<HTMLButtonElement | null>(null);
@@ -44,58 +44,78 @@ export function ScriptView({
   }, [currentIndex]);
 
   return (
-    <div className="w-full max-w-[62ch] mx-auto px-5 pt-6 pb-40 flex flex-col gap-5">
-      {segments.map((seg, i) => {
-        const meta = characterMeta.get(seg.speakerId) ?? {
-          name: seg.speakerId,
-          colorVar: "var(--color-ink)",
-        };
-        const isCurrent = i === currentIndex;
-        const isNarrator = seg.speakerId === "narrator";
+    <div className="w-full max-w-[66ch] mx-auto px-4 sm:px-6 pt-6 pb-36">
+      <div
+        className="rounded-2xl bg-surface border border-border p-3 sm:p-5 flex flex-col gap-2"
+        style={{ boxShadow: "var(--shadow-card)" }}
+      >
+        {segments.map((seg, i) => {
+          const meta = characterMeta.get(seg.speakerId) ?? {
+            name: seg.speakerId,
+            colorVar: "var(--ink)",
+          };
+          const isCurrent = i === currentIndex;
+          const isPast = i < currentIndex;
 
-        return (
-          <button
-            key={seg.id}
-            ref={isCurrent ? activeLineRef : null}
-            type="button"
-            onClick={() => onSelectSegment(i)}
-            aria-current={isCurrent ? "true" : undefined}
-            className={[
-              "group relative text-left rounded-md pl-4 pr-3 py-2 -ml-4 transition-opacity min-h-[44px]",
-              "hover:opacity-100 focus-visible:opacity-100 cursor-pointer",
-              isCurrent ? "opacity-100 bg-paper-elevated/70" : "opacity-55",
-            ].join(" ")}
-          >
-            <span
-              aria-hidden="true"
-              className="absolute left-0 top-2 bottom-2 w-[3px] rounded-full transition-opacity"
-              style={{
-                backgroundColor: meta.colorVar,
-                opacity: isCurrent ? 1 : 0.25,
-              }}
-            />
-
-            <span
-              className="block font-sans text-[12px] font-semibold tracking-[0.08em] uppercase mb-1"
-              style={{ color: isCurrent || !isNarrator ? meta.colorVar : "var(--color-muted)" }}
+          return (
+            <button
+              key={seg.id}
+              ref={isCurrent ? activeLineRef : null}
+              type="button"
+              onClick={() => onSelectSegment(i)}
+              aria-current={isCurrent ? "true" : undefined}
+              className={[
+                "scroll-mt-24 scroll-mb-36 w-full text-left rounded-xl px-4 py-3.5 border transition-colors min-h-[44px] cursor-pointer",
+                isCurrent
+                  ? "bg-paper border-border-strong opacity-100"
+                  : isPast
+                    ? "bg-transparent border-transparent opacity-65 hover:opacity-95 hover:bg-paper/60"
+                    : "bg-transparent border-transparent opacity-80 hover:opacity-100 hover:bg-paper/60",
+              ].join(" ")}
             >
-              {meta.name}
-              {isCurrent && isActive ? (
-                <span className="ml-2 font-normal tracking-normal normal-case text-muted">
-                  · Speaking
+              <span className="flex items-center justify-between gap-3 mb-1.5">
+                <span className="inline-flex items-center gap-2 font-sans text-[12px] font-semibold tracking-[0.07em] uppercase">
+                  <span
+                    aria-hidden="true"
+                    className="w-2 h-2 rounded-full shrink-0"
+                    style={{ backgroundColor: meta.colorVar }}
+                  />
+                  <span style={{ color: meta.colorVar }}>{meta.name}</span>
                 </span>
-              ) : null}
-            </span>
 
-            <span
-              className="block font-story text-[20px] sm:text-[22px] leading-[1.7] text-ink"
-              style={isCurrent && !isNarrator ? { color: "var(--color-ink)" } : undefined}
-            >
-              {seg.text}
-            </span>
-          </button>
-        );
-      })}
+                <span className="inline-flex items-center gap-2 shrink-0">
+                  {isCurrent && isPlaying ? (
+                    <span
+                      className="inline-flex items-end gap-[2px] h-3"
+                      aria-label="Speaking"
+                    >
+                      <span
+                        className="eq-bar w-[2px] h-3 rounded-full"
+                        style={{ backgroundColor: meta.colorVar, animationDelay: "0ms" }}
+                      />
+                      <span
+                        className="eq-bar w-[2px] h-3 rounded-full"
+                        style={{ backgroundColor: meta.colorVar, animationDelay: "180ms" }}
+                      />
+                      <span
+                        className="eq-bar w-[2px] h-3 rounded-full"
+                        style={{ backgroundColor: meta.colorVar, animationDelay: "360ms" }}
+                      />
+                    </span>
+                  ) : null}
+                  <span className="text-[11px] font-medium text-muted tabular-nums">
+                    {i + 1}
+                  </span>
+                </span>
+              </span>
+
+              <span className="block font-story text-[20px] sm:text-[22px] leading-[1.7] text-ink">
+                {seg.text}
+              </span>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

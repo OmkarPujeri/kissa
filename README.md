@@ -2,7 +2,7 @@
 
 **A story you can talk back to.**
 
-Characters read the story aloud in their own voices. Interrupt any character with a spoken question in Hindi, Hinglish, or English—they reply in character without spoiling what comes next. At the end of a chapter, Kissa checks what you remember and builds a Memory Card you can revisit later.
+Characters read the story aloud in their own voices. Interrupt any character with a spoken question in Hindi, Hinglish, or English; they reply in character without spoiling what comes next. At the end of a chapter, Kissa checks what you remember and builds a Memory Card you can revisit later.
 
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=next.js&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white)
@@ -16,13 +16,13 @@ Characters read the story aloud in their own voices. Interrupt any character wit
 
 ## Why Kissa?
 
-Most people start audiobooks and stop paying attention—then forget everything a week later. Kissa turns passive listening into a conversation:
+Most people start audiobooks and stop paying attention, then forget everything a week later. Kissa turns passive listening into a conversation:
 
-- **Multi-voice read-along** — Each character has a distinct voice and colour. The active line is highlighted while the next two segments prefetch.
-- **Pause and ask** — Hold the mic (or type if mic access is off), ask a question in Hindi, Hinglish, or English, and hear the character answer.
-- **Spoiler guard** — The server only sends story segments up to your current pause point, so characters cannot leak what happens next.
-- **Chapter recall & Memory Cards** — After a chapter, answer two short spoken questions for gentle feedback on what you remembered and what you missed, saved locally as a Memory Card.
-- **"Before we go on"** — On a return visit, a character asks about one missed point before playback resumes.
+- **Multi-voice read-along:** Each character has a distinct voice and colour. The active line is highlighted while the next two segments prefetch.
+- **Pause and ask:** Hold the mic (or type if mic access is off), ask a question in Hindi, Hinglish, or English, and hear the character answer.
+- **Spoiler guard:** The server only sends story segments up to your current pause point, so characters cannot leak what happens next.
+- **Chapter recall & Memory Cards:** After a chapter, answer two short spoken questions for gentle feedback on what you remembered and what you missed, saved locally as a Memory Card.
+- **"Before we go on":** On a return visit, a character asks about one missed point before playback resumes.
 
 ---
 
@@ -153,9 +153,9 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## Documentation
 
-- [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) — Product requirements, demo stories, and API notes
-- [`docs/DESIGN.md`](docs/DESIGN.md) — Design system, accessibility, architecture, and flows
-- [`docs/FILE_STRUCTURE.md`](docs/FILE_STRUCTURE.md) — Target directory layout and conventions
+- [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md): Product requirements, demo stories, and API notes
+- [`docs/DESIGN.md`](docs/DESIGN.md): Design system, accessibility, architecture, and flows
+- [`docs/FILE_STRUCTURE.md`](docs/FILE_STRUCTURE.md): Target directory layout and conventions
 
 ---
 

@@ -1,7 +1,7 @@
 import type { Archetype, Character, LanguageCode } from "./schema";
 
 // Verified Bulbul v4 Flash persona IDs from docs/DESIGN.md §6.
-// The server always maps an archetype to a persona — never let an LLM choose a voice ID.
+// The server always maps an archetype to a persona; never let an LLM choose a voice ID.
 const ARCHETYPE_TO_VOICE: Record<Archetype, string> = {
   narrator_hi: "anand_hi_documentary",
   lion_hi: "shubh_enhi_companion",

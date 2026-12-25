@@ -24,7 +24,7 @@ const LOOP_STEPS = [
   },
   {
     title: "Keep your 2027 streak",
-    body: "Every recall saves a linen Memory Card with Flashback Quiz mode and moves your 2027 reading goal forward one book at a time.",
+    body: "Every recall saves a shareable linen Memory Card and moves your 2027 reading goal forward one book at a time.",
     href: "/cards",
     cta: "Open Memory Cards",
   },

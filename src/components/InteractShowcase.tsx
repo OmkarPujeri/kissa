@@ -132,9 +132,6 @@ export function InteractShowcase({ storyIdBySlug }: { storyIdBySlug: Record<stri
                 <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
                 {current.character} replies in voice
               </span>
-              <span className="font-mono text-[10px] text-muted">
-                Knows only up to your line
-              </span>
             </div>
             <p className="mt-2 font-story text-[20px] leading-[1.6] text-ink">
               “{current.answer}”

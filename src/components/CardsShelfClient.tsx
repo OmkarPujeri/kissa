@@ -21,7 +21,6 @@ const SAMPLE_CARD: MemoryCardData = {
 
 export function CardsShelfClient() {
   const [cards, setCards] = useState<MemoryCardData[] | null>(null);
-  const [quizMode, setQuizMode] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -77,30 +76,10 @@ export function CardsShelfClient() {
                 Upload a book PDF
               </Link>
             </div>
-
-            <div className="border-t border-border pt-4">
-              <button
-                type="button"
-                onClick={() => setQuizMode((v) => !v)}
-                aria-pressed={quizMode}
-                className="inline-flex h-9 cursor-pointer items-center gap-2 text-[13.5px] font-medium text-accent transition-opacity hover:opacity-80"
-              >
-                <span>
-                  {quizMode
-                    ? "Show full sample notes"
-                    : "Preview Flashback Quiz on the sample card →"}
-                </span>
-              </button>
-            </div>
           </div>
 
           <div className="lg:col-span-7">
-            <MemoryCard
-              card={SAMPLE_CARD}
-              author="Munshi Premchand"
-              isSample
-              quizMode={quizMode}
-            />
+            <MemoryCard card={SAMPLE_CARD} author="Munshi Premchand" isSample />
           </div>
         </div>
       </div>
@@ -111,33 +90,17 @@ export function CardsShelfClient() {
     <div className="space-y-8">
       <ReadingLoopWidget variant="compact" />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted">
-          <span className="font-medium text-ink tabular-nums">
-            {cards.length} saved {cards.length === 1 ? "card" : "cards"}
-          </span>{" "}
-          in this browser
-        </p>
-
-        <button
-          type="button"
-          onClick={() => setQuizMode((v) => !v)}
-          aria-pressed={quizMode}
-          className={[
-            "inline-flex h-9 cursor-pointer items-center justify-center rounded-full px-4 text-xs font-semibold transition-colors",
-            quizMode
-              ? "bg-accent text-accent-ink"
-              : "border border-border-strong bg-surface text-ink hover:border-accent hover:text-accent",
-          ].join(" ")}
-        >
-          {quizMode ? "Exit Flashback Quiz" : "Flashback Quiz"}
-        </button>
-      </div>
+      <p className="text-sm text-muted">
+        <span className="font-medium text-ink tabular-nums">
+          {cards.length} saved {cards.length === 1 ? "card" : "cards"}
+        </span>{" "}
+        in this browser
+      </p>
 
       <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
         {cards.map((card) => (
           <div key={card.storyId} className="flex flex-col gap-3">
-            <MemoryCard card={card} compact quizMode={quizMode} />
+            <MemoryCard card={card} compact />
             <div className="flex items-center justify-between gap-3 px-1 text-[13.5px]">
               <Link
                 href={`/story/${card.storyId}`}

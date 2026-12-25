@@ -31,7 +31,7 @@ Most audiobooks are read by a single monotone voice, locked to one language, and
 | **Listen to Full Casts** | [`/listen`](https://kissa-sarvam.vercel.app/listen) | Browse 13 authentic public-domain excerpts, labelled adaptations, and a Kissa Original with consistent typographic covers, Continue Listening resume, synchronized highlighting, 2-segment prefetching, and keyboard shortcuts (`Space`, `←/→`, `A`). |
 | **Switch Languages Mid-Chapter** | `/story/[id]` | Tap the Translate menu in the reader header to switch any chapter live between **English, Hindi, Marathi, and Hinglish** backed by DB-cached translations while preserving character voices and spoiler guards. |
 | **Voice & Pace Director** | `/story/[id]` | Swap any character's Bulbul v4 Flash voice persona and tune speaking pace (`0.85x` to `1.25x`) with single-line audition previews and persistent per-book preferences. |
-| **Spoken Recall, Streak & Spoiler Lock** | [`/interact`](https://kissa-sarvam.vercel.app/interact) · [`/cards`](https://kissa-sarvam.vercel.app/cards) | Upcoming lines stay blurred under **Spoiler Lock** while you ask characters questions by voice. Finish each part with a spoken recall to earn a **Memory Card**, test yourself in **Flashback Quiz**, and grow your **2027 reading streak**. |
+| **Spoken Recall, Streak & Spoiler Lock** | [`/interact`](https://kissa-sarvam.vercel.app/interact) · [`/cards`](https://kissa-sarvam.vercel.app/cards) | Upcoming lines stay blurred under **Spoiler Lock** while you ask characters questions by voice. Finish each part with a spoken recall to earn an archival **Memory Card** and grow your **2027 reading streak**. |
 
 ---
 
@@ -106,7 +106,7 @@ kissa/
 │   │   ├── listen/page.tsx      # Searchable flat-grid library with category filters
 │   │   ├── create/page.tsx      # 3-step Create Studio (PDF/Photo/Paste -> 4 Languages -> Cast)
 │   │   ├── interact/page.tsx    # Spoiler-free voice interaction showcase
-│   │   ├── cards/page.tsx       # Saved Memory Cards shelf with Flashback Quiz & PNG export
+│   │   ├── cards/page.tsx       # Saved archival Memory Cards shelf & 2027 reading ledger
 │   │   ├── story/[id]/page.tsx  # Dark-stage reader, Translate menu, Ask / Director / Recall tabs
 │   │   ├── error.tsx            # Branded error boundary with recovery
 │   │   ├── not-found.tsx        # Branded 404 page

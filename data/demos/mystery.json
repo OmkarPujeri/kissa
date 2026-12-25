@@ -1,0 +1,176 @@
+{
+  "slug": "mystery",
+  "title": "The Case of the Cold Copper Dish",
+  "language": "en-IN",
+  "characters": [
+    {
+      "id": "narrator",
+      "name": "Narrator",
+      "persona": "crisp, atmospheric mystery narrator",
+      "archetype": "narrator_en",
+      "color": "ink"
+    },
+    {
+      "id": "tara",
+      "name": "Tara",
+      "persona": "bright, quick-talking young baker who jumps to conclusions",
+      "archetype": "bright_female",
+      "color": "rabbit"
+    },
+    {
+      "id": "devi",
+      "name": "Devi",
+      "persona": "calm, sharp-eyed night accountant who rents the loft desk",
+      "archetype": "calm_female",
+      "color": "plum"
+    }
+  ],
+  "segments": [
+    {
+      "idx": 0,
+      "speaker_id": "narrator",
+      "text": "Rain drummed against the shutters of the Blue Lantern Bakery in Coonoor as Tara hurried in from her last evening bread delivery.",
+      "pace": 1.0,
+      "pause_after_ms": 450
+    },
+    {
+      "idx": 1,
+      "speaker_id": "tara",
+      "text": "Devi, please tell me you did not touch the front glass case! The stationmaster's saffron tart is completely gone!",
+      "pace": 1.05,
+      "pause_after_ms": 400
+    },
+    {
+      "idx": 2,
+      "speaker_id": "narrator",
+      "text": "Up in the wooden loft, Devi set down her brass spectacles and glanced calmly over the railing at the glowing pastry counter.",
+      "pace": 0.95,
+      "pause_after_ms": 450
+    },
+    {
+      "idx": 3,
+      "speaker_id": "devi",
+      "text": "Take a slow breath, Tara. The front door chime never rang while I was balancing the ledger, and the brass latch looks untouched.",
+      "pace": 0.95,
+      "pause_after_ms": 450
+    },
+    {
+      "idx": 4,
+      "speaker_id": "tara",
+      "text": "That is impossible! Before I left at seven, I folded a green paper crane right beside the tart and locked the sliding glass tight.",
+      "pace": 1.05,
+      "pause_after_ms": 400
+    },
+    {
+      "idx": 5,
+      "speaker_id": "narrator",
+      "text": "Tara slid the glass open and stared inside. Sitting in the exact center of the shelf was the bare copper dish, dusted with a few white crumbs.",
+      "pace": 1.0,
+      "pause_after_ms": 450
+    },
+    {
+      "idx": 6,
+      "speaker_id": "tara",
+      "text": "Wait a second! Look at the brass handle on this glass door. There is a fresh streak of violet fountain-pen ink right across the metal.",
+      "pace": 1.05,
+      "pause_after_ms": 450
+    },
+    {
+      "idx": 7,
+      "speaker_id": "narrator",
+      "text": "Devi walked down the narrow stairs and gently tapped the rim of the empty copper dish with her fingertip.",
+      "pace": 0.95,
+      "pause_after_ms": 450
+    },
+    {
+      "idx": 8,
+      "speaker_id": "devi",
+      "text": "Odd. Touch that rim yourself, Tara. The display shelf is barely cool tonight, yet this copper dish feels sharp and icy cold.",
+      "pace": 0.95,
+      "pause_after_ms": 500
+    },
+    {
+      "idx": 9,
+      "speaker_id": "tara",
+      "text": "I know why it is odd! Only one person in this entire bakery writes with violet ink—and your right thumb is stained with it right now!",
+      "pace": 1.05,
+      "pause_after_ms": 500
+    },
+    {
+      "idx": 10,
+      "speaker_id": "narrator",
+      "text": "A loud silence settled between them. Outside, the wooden bell on the back garden gate gave a single startled ring in the wet breeze.",
+      "pace": 0.95,
+      "pause_after_ms": 550
+    },
+    {
+      "idx": 11,
+      "speaker_id": "devi",
+      "text": "Before you arrest me over a tart, tell me why your wall clock reads eight-forty when the evening news radio said it is already nine.",
+      "pace": 0.95,
+      "pause_after_ms": 500
+    },
+    {
+      "idx": 12,
+      "speaker_id": "tara",
+      "text": "Wait... the clock stopped for twenty minutes? That means the electricity went out while I was cycling up the hill road!",
+      "pace": 1.0,
+      "pause_after_ms": 450
+    },
+    {
+      "idx": 13,
+      "speaker_id": "narrator",
+      "text": "Devi smiled softly and pressed her palm against the glass case's warm wooden frame instead of arguing about her ink-stained fingers.",
+      "pace": 0.95,
+      "pause_after_ms": 450
+    },
+    {
+      "idx": 14,
+      "speaker_id": "devi",
+      "text": "When the lights blinked off at seven-thirty, the display chiller started warming up fast—and the saffron cream would have melted in minutes.",
+      "pace": 0.95,
+      "pause_after_ms": 500
+    },
+    {
+      "idx": 15,
+      "speaker_id": "narrator",
+      "text": "She knelt behind the counter, pulled open the heavy lower freezer drawer, and lifted out a frosty tin box glowing under the lamp.",
+      "pace": 1.0,
+      "pause_after_ms": 550
+    },
+    {
+      "idx": 16,
+      "speaker_id": "tara",
+      "text": "Oh no! There is the saffron tart, completely safe! And my green paper crane is sitting right on top with your note written in violet ink!",
+      "pace": 1.05,
+      "pause_after_ms": 450
+    },
+    {
+      "idx": 17,
+      "speaker_id": "devi",
+      "text": "I tucked the cold backup dish onto the shelf to save a spot for the tray—and next time, peek in the freezer before blaming the accountant!",
+      "pace": 0.95,
+      "pause_after_ms": 500
+    }
+  ],
+  "recall_questions": [
+    {
+      "position": 0,
+      "question": "What physical clues on the glass case and the wall clock helped explain what really happened?",
+      "key_points": [
+        "There was a streak of violet fountain-pen ink on the brass handle of the glass door.",
+        "The wall clock had lost twenty minutes, proving there was a power cut.",
+        "The empty copper dish inside the shelf felt unusually icy cold."
+      ]
+    },
+    {
+      "position": 1,
+      "question": "Where was the saffron tart actually hidden, and why did Devi move it there?",
+      "key_points": [
+        "Devi moved the tart into the lower freezer drawer to stop the saffron cream from melting during the power cut.",
+        "She left the green paper crane on top of the tin box with a violet-ink note.",
+        "She placed the cold backup dish on the display shelf to save a spot for the tray."
+      ]
+    }
+  ]
+}

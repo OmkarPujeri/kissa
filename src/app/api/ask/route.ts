@@ -1,0 +1,217 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { getSupabaseAdmin } from "@/lib/db";
+import { buildAskMessages } from "@/lib/prompts";
+import { SarvamError } from "@/lib/sarvam/client";
+import { chatCompletion } from "@/lib/sarvam/llm";
+import { transcribeAudio } from "@/lib/sarvam/stt";
+import { synthesizeSpeech } from "@/lib/sarvam/tts";
+import type { Character, LanguageCode } from "@/lib/schema";
+import { resolveVoice } from "@/lib/voices";
+
+const MAX_AUDIO_BYTES = 5 * 1024 * 1024; // 5 MB safety cap (25s WebM/MP4 is typically < 500 KB)
+const ALLOWED_AUDIO_PREFIXES = ["audio/", "video/mp4", "video/webm"];
+
+const AskFieldsSchema = z.object({
+  storyId: z.uuid(),
+  index: z.coerce.number().int().min(0).max(200),
+  characterId: z.string().min(1).max(60).optional(),
+  text: z.string().trim().min(1).max(500).optional(),
+});
+
+interface StoryRow {
+  id: string;
+  language: LanguageCode;
+  characters: Character[];
+}
+
+interface SegmentRow {
+  idx: number;
+  speaker_id: string;
+  text: string;
+}
+
+export async function POST(req: Request) {
+  const startedAt = Date.now();
+  let formData: FormData;
+
+  try {
+    formData = await req.formData();
+  } catch {
+    return NextResponse.json(
+      { error: "Request must be sent as form data." },
+      { status: 400 },
+    );
+  }
+
+  const rawText = formData.get("text");
+  const parsed = AskFieldsSchema.safeParse({
+    storyId: formData.get("storyId"),
+    index: formData.get("index"),
+    characterId: formData.get("characterId") || undefined,
+    text: typeof rawText === "string" && rawText.trim().length > 0 ? rawText : undefined,
+  });
+
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: "Please provide a valid storyId and line index." },
+      { status: 400 },
+    );
+  }
+
+  const audioEntry = formData.get("audio");
+  const audioFile = audioEntry instanceof Blob && audioEntry.size > 0 ? audioEntry : null;
+
+  if (!audioFile && !parsed.data.text) {
+    return NextResponse.json(
+      { error: "Ask a question by holding the mic or typing it first." },
+      { status: 400 },
+    );
+  }
+
+  if (audioFile) {
+    if (audioFile.size > MAX_AUDIO_BYTES) {
+      return NextResponse.json(
+        { error: "Recording is too large. Keep questions under 25 seconds." },
+        { status: 413 },
+      );
+    }
+    const mime = (audioFile.type || "audio/webm").toLowerCase();
+    if (!ALLOWED_AUDIO_PREFIXES.some((p) => mime.startsWith(p))) {
+      return NextResponse.json(
+        { error: "Unsupported audio format. Try recording again or type your question." },
+        { status: 400 },
+      );
+    }
+  }
+
+  try {
+    const supabase = getSupabaseAdmin();
+
+    // Load story metadata + ONLY segments 0..index from the DB.
+    // Never trust story text sent from the browser (structural spoiler guard).
+    const [storyRes, segRes] = await Promise.all([
+      supabase
+        .from("stories")
+        .select("id, language, characters")
+        .eq("id", parsed.data.storyId)
+        .maybeSingle(),
+      supabase
+        .from("segments")
+        .select("idx, speaker_id, text")
+        .eq("story_id", parsed.data.storyId)
+        .lte("idx", parsed.data.index)
+        .order("idx", { ascending: true }),
+    ]);
+
+    if (storyRes.error) throw new Error(storyRes.error.message);
+    if (!storyRes.data) {
+      return NextResponse.json({ error: "Story not found." }, { status: 404 });
+    }
+    if (segRes.error) throw new Error(segRes.error.message);
+
+    const story = storyRes.data as StoryRow;
+    const segmentsUpToPause = (segRes.data ?? []) as SegmentRow[];
+    if (segmentsUpToPause.length === 0) {
+      return NextResponse.json({ error: "Story has no lines at that position." }, { status: 404 });
+    }
+
+    // Choose character: explicit choice, else most recent non-narrator speaker, else narrator.
+    let character: Character | undefined;
+    if (parsed.data.characterId) {
+      character = story.characters.find((c) => c.id === parsed.data.characterId);
+    }
+    if (!character) {
+      for (let i = segmentsUpToPause.length - 1; i >= 0; i--) {
+        const sid = segmentsUpToPause[i].speaker_id;
+        if (sid !== "narrator") {
+          character = story.characters.find((c) => c.id === sid);
+          if (character) break;
+        }
+      }
+    }
+    if (!character) {
+      character =
+        story.characters.find((c) => c.id === "narrator") ?? story.characters[0];
+    }
+
+    // 1. Transcribe spoken question (never stored anywhere).
+    let question = parsed.data.text ?? "";
+    let sttMs = 0;
+    if (audioFile) {
+      const tStt = Date.now();
+      const ext = audioFile.type.includes("mp4") ? "mp4" : "webm";
+      const stt = await transcribeAudio({
+        file: audioFile,
+        fileName: `question.${ext}`,
+        languageCode: "unknown",
+      });
+      sttMs = Date.now() - tStt;
+      question = stt.transcript.trim();
+      if (!question) {
+        return NextResponse.json(
+          { error: "Could not hear a question. Hold the mic a little longer or type it instead." },
+          { status: 422 },
+        );
+      }
+    }
+
+    // 2. Generate spoiler-safe in-character reply using ONLY lines 0..index.
+    const tLlm = Date.now();
+    const messages = buildAskMessages({
+      character,
+      characters: story.characters,
+      language: story.language,
+      segmentsUpToPause,
+      question,
+    });
+
+    const llm = await chatCompletion({
+      model: "sarvam-105b-conversations",
+      messages,
+      maxTokens: 250,
+      temperature: 0.7,
+    });
+    const llmMs = Date.now() - tLlm;
+    const answer = llm.content.replaceAll("—", ", ").trim();
+
+    // 3. Speak reply in the chosen character's persona voice.
+    const tTts = Date.now();
+    const speaker = resolveVoice(character, story.language);
+    const speech = await synthesizeSpeech({
+      text: answer,
+      languageCode: story.language,
+      speaker,
+      pace: 1.0,
+    });
+    const ttsMs = Date.now() - tTts;
+
+    return NextResponse.json({
+      question,
+      answer,
+      characterId: character.id,
+      characterName: character.name,
+      audioBase64: speech.audio.toString("base64"),
+      mimeType: speech.mimeType,
+      contextMaxIdx: segmentsUpToPause[segmentsUpToPause.length - 1].idx,
+      timings: {
+        sttMs,
+        llmMs,
+        ttsMs,
+        totalMs: Date.now() - startedAt,
+      },
+    });
+  } catch (err) {
+    if (err instanceof SarvamError && err.status === 402) {
+      return NextResponse.json(
+        { error: "Live character replies are paused right now because API credits are finished." },
+        { status: 402 },
+      );
+    }
+    console.error("POST /api/ask failed:", err instanceof Error ? err.message : err);
+    return NextResponse.json(
+      { error: "That did not go through. Try asking again in a moment." },
+      { status: 502 },
+    );
+  }
+}

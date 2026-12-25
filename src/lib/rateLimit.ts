@@ -1,12 +1,13 @@
 import { createHash } from "node:crypto";
 import { getSupabaseAdmin } from "./db";
 
-export type RateLimitKind = "ask" | "recall" | "ingest";
+export type RateLimitKind = "ask" | "recall" | "ingest" | "scan";
 
 const DAILY_LIMITS: Record<RateLimitKind, number> = {
   ask: 15,
   recall: 15,
   ingest: 2,
+  scan: 3,
 };
 
 export function isLiveFeaturesEnabled(): boolean {

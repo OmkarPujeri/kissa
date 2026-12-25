@@ -4,13 +4,14 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AskSheet, type AskCharacterOption, type AskPhase } from "@/components/AskSheet";
 import { DirectorPanel } from "@/components/DirectorPanel";
+import { LanguageMenu } from "@/components/LanguageMenu";
 import { MemoryCard } from "@/components/MemoryCard";
 import { PlayerDock } from "@/components/PlayerDock";
 import { RecallPanel } from "@/components/RecallPanel";
 import { ScriptView } from "@/components/ScriptView";
 import { useAudioQueue } from "@/hooks/useAudioQueue";
 import { useRecorder } from "@/hooks/useRecorder";
-import { LANGUAGES, languageTag } from "@/lib/languages";
+import { LANGUAGES } from "@/lib/languages";
 import {
   loadMemoryCardForStory,
   saveMemoryCard,
@@ -422,8 +423,9 @@ export function StoryReader({ story, author }: StoryReaderProps) {
 
   return (
     <div className="flex min-h-screen flex-col bg-paper text-ink">
-      <header className="sticky top-0 z-30 border-b border-border bg-paper/95 backdrop-blur-md">
-        <div className="mx-auto flex min-h-16 w-full max-w-7xl items-center justify-between gap-3 px-4 py-2 sm:px-8">
+      <header className="sticky top-0 z-30 border-b border-border bg-paper/90 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-3 px-4 sm:px-8">
+          {/* Left: Clean Apple-style Back to Library */}
           <Link
             href="/listen"
             className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 pr-1 text-sm font-medium text-muted transition-colors hover:text-ink"
@@ -434,130 +436,51 @@ export function StoryReader({ story, author }: StoryReaderProps) {
             <span className="hidden sm:inline">Library</span>
           </Link>
 
+          {/* Center: Quiet book title + author */}
           <div className="min-w-0 flex-1 text-center sm:text-left">
-            <h1 className="truncate font-story text-[19px] leading-tight text-ink sm:text-[22px]">
+            <h1 className="truncate font-story text-[18px] leading-tight text-ink sm:text-[21px]">
               {story.title}
             </h1>
-            <p className="flex items-center justify-center gap-1.5 truncate text-xs text-muted sm:justify-start">
-              <span className="truncate">{author ?? "Kissa Library"}</span>
-              <span className="shrink-0 rounded-sm border border-border bg-surface px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.06em] text-ink">
-                {languageTag(activeLanguage)}
-              </span>
+            <p className="truncate text-xs text-muted">
+              {author ?? "Kissa Library"}
             </p>
           </div>
 
-          {/* Phase 8: Mid-chapter 4-language switcher */}
-          <div
-            className="hidden items-center gap-1 rounded-full border border-border bg-surface p-0.5 md:flex"
-            role="group"
-            aria-label="Listen in another language"
-          >
-            {LANGUAGES.map((lang) => {
-              const selected = lang.code === activeLanguage;
-              const loading = translatingLang === lang.code;
-              return (
-                <button
-                  key={lang.code}
-                  type="button"
-                  disabled={Boolean(translatingLang)}
-                  aria-pressed={selected}
-                  onClick={() => void handleSwitchLanguage(lang.code)}
-                  className={[
-                    "h-7 rounded-full px-2.5 text-[11.5px] font-medium transition-colors cursor-pointer disabled:opacity-60",
-                    selected
-                      ? "bg-accent font-semibold text-accent-ink"
-                      : "text-muted hover:text-ink",
-                  ].join(" ")}
-                >
-                  {loading ? "..." : lang.nativeLabel}
-                </button>
-              );
-            })}
-          </div>
+          {/* Right: Uncluttered toolbar with Apple Translate menu + ONLY the active speaker pill */}
+          <div className="flex shrink-0 items-center gap-2">
+            <LanguageMenu
+              activeLanguage={activeLanguage}
+              translatingLang={translatingLang}
+              onSelectLanguage={(code) => void handleSwitchLanguage(code)}
+            />
 
-          <div className="hidden shrink-0 items-center gap-1.5 lg:flex" aria-label={`Cast for ${story.title}`}>
-            {story.characters.map((c) => {
-              const meta = characterMap.get(c.id);
-              const active = currentSeg?.speakerId === c.id;
-              return (
+            {currentSpeaker ? (
+              <span
+                title={`Currently speaking: ${currentSpeaker.name}`}
+                aria-label={`Currently speaking: ${currentSpeaker.name}`}
+                className="inline-flex h-9 items-center gap-2 rounded-full border border-accent/55 bg-accent-soft pl-1.5 pr-3 text-xs font-medium text-ink"
+              >
                 <span
-                  key={c.id}
-                  title={`${c.name}: ${c.persona}`}
-                  className={[
-                    "inline-flex items-center gap-1.5 rounded-full border py-1 pl-1 pr-2.5 text-xs font-medium transition-all",
-                    active
-                      ? "border-accent/65 bg-accent-soft text-ink"
-                      : "border-border bg-surface text-muted",
-                  ].join(" ")}
+                  aria-hidden="true"
+                  className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold"
+                  style={{
+                    backgroundColor: currentSpeaker.avatarBg,
+                    color: currentSpeaker.avatarText,
+                  }}
                 >
-                  <span
-                    aria-hidden="true"
-                    className="inline-flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold"
-                    style={{
-                      backgroundColor: active
-                        ? meta?.avatarBg ?? "#F4C95D"
-                        : "rgba(244, 239, 230, 0.12)",
-                      color: active ? meta?.avatarText ?? "#08111E" : "#F4EFE6",
-                    }}
-                  >
-                    {c.name.slice(0, 1)}
-                  </span>
-                  <span>{c.name}</span>
-                  {active && queue.status === "playing" ? (
-                    <span
-                      aria-hidden="true"
-                      className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent"
-                    />
-                  ) : null}
+                  {currentSpeaker.name.slice(0, 1)}
                 </span>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="no-scrollbar flex items-center justify-between gap-2 overflow-x-auto border-t border-border px-4 py-2 sm:px-8 lg:hidden">
-          <div className="flex shrink-0 gap-1.5" aria-label={`Cast for ${story.title}`}>
-            {story.characters.map((c) => {
-              const meta = characterMap.get(c.id);
-              const active = currentSeg?.speakerId === c.id;
-              return (
-                <span
-                  key={c.id}
-                  className={[
-                    "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium",
-                    active
-                      ? "border-accent/65 bg-accent-soft text-ink"
-                      : "border-border bg-surface text-muted",
-                  ].join(" ")}
-                >
+                <span className="hidden max-w-[110px] truncate sm:inline">
+                  {currentSpeaker.name}
+                </span>
+                {queue.status === "playing" ? (
                   <span
                     aria-hidden="true"
-                    className="h-1.5 w-1.5 rounded-full"
-                    style={{ backgroundColor: meta?.avatarBg ?? "#F4C95D" }}
+                    className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent"
                   />
-                  {c.name}
-                </span>
-              );
-            })}
-          </div>
-          <div className="flex shrink-0 items-center gap-1 rounded-full border border-border bg-surface p-0.5 md:hidden" role="group" aria-label="Switch language">
-            {LANGUAGES.map((lang) => {
-              const selected = lang.code === activeLanguage;
-              return (
-                <button
-                  key={lang.code}
-                  type="button"
-                  disabled={Boolean(translatingLang)}
-                  onClick={() => void handleSwitchLanguage(lang.code)}
-                  className={[
-                    "h-6 rounded-full px-2 text-[10.5px] font-medium cursor-pointer",
-                    selected ? "bg-accent font-semibold text-accent-ink" : "text-muted",
-                  ].join(" ")}
-                >
-                  {translatingLang === lang.code ? "..." : lang.tag}
-                </button>
-              );
-            })}
+                ) : null}
+              </span>
+            ) : null}
           </div>
         </div>
       </header>

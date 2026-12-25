@@ -15,16 +15,16 @@ export function SiteHeader({ active }: SiteHeaderProps) {
     ].join(" ");
 
   return (
-    <header className="sticky top-0 z-20 bg-[#fffcf6]/88 backdrop-blur-md border-b border-border">
+    <header className="sticky top-0 z-20 bg-[#fffcf6]/90 backdrop-blur-md border-b border-border">
       <div className="max-w-6xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-3">
         <Link href="/" className="inline-flex items-center gap-2.5 min-h-[44px] shrink-0">
           <KissaMark size={32} />
           <span className="font-story text-[23px] text-ink tracking-tight">Kissa</span>
         </Link>
 
-        <nav aria-label="Primary" className="hidden sm:flex items-center gap-2">
+        <nav aria-label="Primary" className="hidden sm:flex items-center gap-3">
           <Link href="/" className={linkClass(active === "stories")}>
-            Stories
+            Listen
           </Link>
           <Link href="/create" className={linkClass(active === "create")}>
             Create
@@ -45,7 +45,7 @@ export function SiteHeader({ active }: SiteHeaderProps) {
             href="/create"
             className="inline-flex items-center justify-center rounded-full bg-accent text-accent-ink px-4 h-9 text-sm font-semibold hover:bg-accent-hover transition-colors whitespace-nowrap"
           >
-            Create chapter
+            Create audiobook
           </Link>
         </div>
       </div>

@@ -59,7 +59,7 @@ const GeneratedScriptSchema = z.object({
     .default([]),
 });
 
-function splitChunks(text: string, maxLen = 1900): string[] {
+function splitChunks(text: string, maxLen = 1200): string[] {
   if (text.length <= maxLen) return [text];
   const paragraphs = text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
   const chunks: string[] = [];
@@ -113,13 +113,22 @@ function parseScriptJson(raw: string): z.infer<typeof GeneratedScriptSchema> | n
   const start = cleaned.indexOf("{");
   const end = cleaned.lastIndexOf("}");
   if (start === -1 || end === -1 || end <= start) return null;
-  try {
-    const json = JSON.parse(cleaned.slice(start, end + 1)) as unknown;
-    const result = GeneratedScriptSchema.safeParse(json);
-    return result.success ? result.data : null;
-  } catch {
-    return null;
+  const candidate = cleaned.slice(start, end + 1);
+  const attempts = [
+    candidate,
+    candidate.replace(/\]\}\s*\]\}$/, "]}"),
+    candidate.replace(/\}\s*\]\}$/, "}]}"),
+  ];
+  for (const rawAttempt of attempts) {
+    try {
+      const json = JSON.parse(rawAttempt) as unknown;
+      const result = GeneratedScriptSchema.safeParse(json);
+      if (result.success) return result.data;
+    } catch {
+      // try next repair
+    }
   }
+  return null;
 }
 
 export async function POST(req: Request) {
@@ -181,8 +190,8 @@ export async function POST(req: Request) {
         const res = await chatCompletion({
           model: "sarvam-105b-conversations",
           messages,
-          maxTokens: 2500,
-          temperature: 0.25,
+          maxTokens: 3500,
+          temperature: 0.2,
         });
         script = parseScriptJson(res.content);
         if (script) break;

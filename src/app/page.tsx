@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { KissaMark } from "@/components/KissaMark";
+import { SiteHeader } from "@/components/SiteHeader";
 import { StudioShowcase } from "@/components/StudioShowcase";
 import { getStoryById, listDemoStories } from "@/lib/stories";
 import type { StoryDetail } from "@/lib/types";
@@ -120,36 +121,7 @@ function HomeSkeleton() {
 export default function HomePage() {
   return (
     <div className="min-h-screen flex flex-col text-ink">
-      <header className="sticky top-0 z-20 bg-[#fffcf6]/85 backdrop-blur-md border-b border-border">
-        <div className="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
-          <Link href="/" className="inline-flex items-center gap-2.5 min-h-[44px]">
-            <KissaMark size={32} />
-            <span className="font-story text-[23px] text-ink tracking-tight">Kissa</span>
-          </Link>
-
-          <nav aria-label="Primary" className="hidden sm:flex items-center gap-2">
-            <a
-              href="#studio"
-              className="px-3 h-10 inline-flex items-center text-sm font-medium text-ink border-b-2 border-ink"
-            >
-              Stories
-            </a>
-            <a
-              href="#how-it-works"
-              className="px-3 h-10 inline-flex items-center text-sm font-medium text-muted hover:text-ink transition-colors"
-            >
-              How it works
-            </a>
-          </nav>
-
-          <a
-            href="#studio"
-            className="inline-flex items-center justify-center rounded-full bg-accent text-accent-ink px-4 h-9 text-sm font-semibold hover:bg-accent-hover transition-colors shrink-0"
-          >
-            Start listening
-          </a>
-        </div>
-      </header>
+      <SiteHeader active="stories" />
 
       <main id="main-content" className="flex-1">
         <Suspense fallback={<HomeSkeleton />}>

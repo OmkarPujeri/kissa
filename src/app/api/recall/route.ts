@@ -159,7 +159,7 @@ export async function POST(req: Request) {
       }
     }
 
-    // 2. Grade with sarvam-105b (reasoning_effort: null for clean JSON output budget).
+    // 2. Grade with sarvam-105b-conversations (no runaway reasoning tokens on Hindi Devanagari).
     const tLlm = Date.now();
     const messages = buildRecallMessages({
       storyTitle: story.title,
@@ -172,10 +172,10 @@ export async function POST(req: Request) {
     let graded: z.infer<typeof GradeResultSchema> | null = null;
     for (let attempt = 0; attempt < 2; attempt++) {
       const res = await chatCompletion({
-        model: "sarvam-105b",
+        model: "sarvam-105b-conversations",
         messages,
-        maxTokens: 2000,
-        temperature: 0.2,
+        maxTokens: 600,
+        temperature: 0.1,
       });
       graded = parseGradeJson(res.content);
       if (graded) break;

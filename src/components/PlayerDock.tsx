@@ -69,6 +69,7 @@ export function PlayerDock({
               onClick={onPrev}
               disabled={currentIndex <= 0}
               aria-label="Previous line"
+              title="Previous line (←)"
               className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border-strong text-dock-ink transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-30 cursor-pointer"
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -80,6 +81,7 @@ export function PlayerDock({
               type="button"
               onClick={onTogglePlay}
               aria-label={isPlaying ? "Pause story" : status === "ended" ? "Replay story" : "Play story"}
+              title={isPlaying ? "Pause (Space)" : "Play (Space)"}
               className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-accent text-accent-ink transition-colors hover:bg-accent-hover cursor-pointer"
             >
               {status === "loading" ? (
@@ -101,6 +103,7 @@ export function PlayerDock({
               onClick={onNext}
               disabled={currentIndex >= totalSegments - 1}
               aria-label="Next line"
+              title="Next line (→)"
               className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border-strong text-dock-ink transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-30 cursor-pointer"
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -128,7 +131,7 @@ export function PlayerDock({
                   aria-pressed={active}
                   onClick={() => onChangePlaybackRate(rate)}
                   className={[
-                    "h-8 rounded-full px-2.5 font-mono text-[11px] font-medium transition-colors cursor-pointer",
+                    "h-9 min-w-[44px] rounded-full px-2.5 font-mono text-[11px] font-medium transition-colors cursor-pointer",
                     active
                       ? "bg-ink text-paper font-semibold"
                       : "text-muted hover:bg-white/10 hover:text-ink",

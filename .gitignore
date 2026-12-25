@@ -52,6 +52,8 @@ next-env.d.ts
 # Local scratch & planning logs
 excalidraw.log
 kissa-architecture-sketch.png
+AGENTS.md
 CLAUDE.md
 CLAUDE_CODE_PROMPT.md
 sarvam_hackathon_winning_blueprint.md
+/docs/

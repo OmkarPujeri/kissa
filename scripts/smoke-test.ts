@@ -20,7 +20,7 @@ async function main() {
 
   let t = Date.now();
   const chat = await chatCompletion({
-    model: "sarvam-105b",
+    model: "sarvam-105b-conversations",
     messages: [{ role: "user", content: "Reply with exactly: Kissa is ready." }],
     maxTokens: 200,
   });

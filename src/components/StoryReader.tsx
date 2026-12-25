@@ -13,7 +13,9 @@ import { useRecorder } from "@/hooks/useRecorder";
 import { LANGUAGES } from "@/lib/languages";
 import {
   loadMemoryCardForStory,
+  loadReaderSession,
   saveMemoryCard,
+  saveReaderSession,
   type MemoryCardData,
 } from "@/lib/memory";
 import type { LanguageCode } from "@/lib/schema";
@@ -22,6 +24,7 @@ import { resolveCharacterColor, type SegmentItem, type StoryDetail } from "@/lib
 interface StoryReaderProps {
   story: StoryDetail;
   author?: string;
+  coverImage?: string;
 }
 
 const AVATAR_STYLE: Record<string, { bg: string; text: string }> = {
@@ -47,7 +50,7 @@ interface AskResponsePayload {
   error?: string;
 }
 
-export function StoryReader({ story, author }: StoryReaderProps) {
+export function StoryReader({ story, author, coverImage }: StoryReaderProps) {
   // Phase 8: Mid-chapter language switching state (cached per language in-session)
   const [activeLanguage, setActiveLanguage] = useState<LanguageCode>(story.language);
   const [translatedByLang, setTranslatedByLang] = useState<
@@ -59,6 +62,7 @@ export function StoryReader({ story, author }: StoryReaderProps) {
   // Phase 9: Voice & Pace Director overrides
   const [voiceOverrides, setVoiceOverrides] = useState<Record<string, string>>({});
   const [paceOverrides, setPaceOverrides] = useState<Record<string, number>>({});
+  const sessionHydratedRef = useRef(false);
 
   const activeSegments = useMemo<SegmentItem[]>(() => {
     if (activeLanguage === story.language) return story.segments;
@@ -125,6 +129,7 @@ export function StoryReader({ story, author }: StoryReaderProps) {
 
   const [companionTab, setCompanionTab] = useState<"ask" | "recall" | "director">("ask");
   const [mobileView, setMobileView] = useState<"story" | "companion">("story");
+  const [askFocusTrigger, setAskFocusTrigger] = useState(0);
 
   const [askPhase, setAskPhase] = useState<AskPhase>("idle");
   const [question, setQuestion] = useState("");
@@ -147,11 +152,89 @@ export function StoryReader({ story, author }: StoryReaderProps) {
       if (card) setSavedCard(card);
       const forced = new URLSearchParams(window.location.search).get("revisit") === "1";
       if (forced || (card && card.missed.length > 0)) setShowRevisitPrompt(true);
+
+      const savedSession = loadReaderSession(story.id);
+      if (savedSession) {
+        if (savedSession.voiceOverrides && Object.keys(savedSession.voiceOverrides).length > 0) {
+          setVoiceOverrides(savedSession.voiceOverrides);
+        }
+        if (savedSession.paceOverrides && Object.keys(savedSession.paceOverrides).length > 0) {
+          setPaceOverrides(savedSession.paceOverrides);
+        }
+        if (savedSession.activeLanguage && savedSession.activeLanguage !== story.language) {
+          const targetLang = savedSession.activeLanguage;
+          setTranslatingLang(targetLang);
+          void fetch("/api/translate-story", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ storyId: story.id, targetLanguage: targetLang }),
+          })
+            .then(async (res) => {
+              const data = (await res.json()) as {
+                segments?: Array<{ id: string; text: string }>;
+              };
+              if (!cancelled && res.ok && Array.isArray(data.segments)) {
+                const map: Record<string, string> = {};
+                for (const s of data.segments) map[s.id] = s.text;
+                setTranslatedByLang((prev) => ({ ...prev, [targetLang]: map }));
+                setActiveLanguage(targetLang);
+              }
+            })
+            .catch(() => {
+              // Keep default story language on transient error
+            })
+            .finally(() => {
+              if (!cancelled) {
+                setTranslatingLang(null);
+                sessionHydratedRef.current = true;
+              }
+            });
+          return;
+        }
+      }
+      sessionHydratedRef.current = true;
     });
     return () => {
       cancelled = true;
     };
-  }, [story.id]);
+  }, [story.id, story.language]);
+
+  useEffect(() => {
+    if (!sessionHydratedRef.current || translatingLang) return;
+    if (story.segments.length === 0) return;
+    const hasCustomPrefs =
+      activeLanguage !== story.language ||
+      Object.keys(voiceOverrides).length > 0 ||
+      Object.keys(paceOverrides).length > 0;
+    const hasProgress = queue.currentIndex > 0 || queue.status === "playing" || queue.status === "paused";
+    if (!hasProgress && !hasCustomPrefs) return;
+
+    saveReaderSession({
+      storyId: story.id,
+      title: story.title,
+      author,
+      coverImage,
+      lastSegmentIndex: queue.currentIndex,
+      totalSegments: story.segments.length,
+      activeLanguage,
+      voiceOverrides,
+      paceOverrides,
+      updatedAt: new Date().toISOString(),
+    });
+  }, [
+    activeLanguage,
+    author,
+    coverImage,
+    paceOverrides,
+    queue.currentIndex,
+    queue.status,
+    story.id,
+    story.language,
+    story.segments.length,
+    story.title,
+    translatingLang,
+    voiceOverrides,
+  ]);
 
   const ensureReplyAudio = useCallback(() => {
     if (!replyAudioRef.current) {
@@ -310,6 +393,7 @@ export function StoryReader({ story, author }: StoryReaderProps) {
     setAskPhase("idle");
     setCompanionTab("ask");
     setMobileView("companion");
+    setAskFocusTrigger((n) => n + 1);
     scrollToTopOnMobile();
     ensureReplyAudio();
   }, [ensureReplyAudio, pause, recorder, scrollToTopOnMobile, stopReplyAudio]);
@@ -388,21 +472,37 @@ export function StoryReader({ story, author }: StoryReaderProps) {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName?.toLowerCase();
-      if (tag === "input" || tag === "textarea" || tag === "button" || tag === "a") return;
+      if (
+        tag === "input" ||
+        tag === "textarea" ||
+        tag === "select" ||
+        tag === "button" ||
+        tag === "a" ||
+        target?.isContentEditable
+      ) {
+        return;
+      }
 
       if (e.code === "Space") {
         e.preventDefault();
         togglePlay();
-      } else if (e.code === "KeyM" && !e.repeat) {
+      } else if (e.code === "ArrowLeft") {
+        e.preventDefault();
+        if (queue.currentIndex > 0) seekTo(queue.currentIndex - 1);
+      } else if (e.code === "ArrowRight") {
+        e.preventDefault();
+        if (queue.currentIndex < activeSegments.length - 1) seekTo(queue.currentIndex + 1);
+      } else if ((e.code === "KeyM" || e.code === "KeyA") && !e.repeat) {
         e.preventDefault();
         handleOpenAsk();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [handleOpenAsk, togglePlay]);
+  }, [activeSegments.length, handleOpenAsk, queue.currentIndex, seekTo, togglePlay]);
 
   useEffect(() => {
     const audioElRef = replyAudioRef;
@@ -641,6 +741,7 @@ export function StoryReader({ story, author }: StoryReaderProps) {
                   phase={askPhase}
                   secondsLeft={recorder.secondsLeft}
                   currentLineNumber={queue.currentIndex + 1}
+                  totalLines={activeSegments.length}
                   characters={askableCharacters}
                   selectedCharacterId={selectedCharacterId}
                   question={question}
@@ -649,6 +750,7 @@ export function StoryReader({ story, author }: StoryReaderProps) {
                   micDenied={recorder.micDenied}
                   micError={recorder.micError}
                   contextMaxIdx={contextMaxIdx}
+                  focusTrigger={askFocusTrigger}
                   onSelectCharacter={(id) => setManualCharacterId(id)}
                   onStartRecording={() => void handleStartRecording()}
                   onStopAndSendRecording={() => void handleStopAndSendRecording()}

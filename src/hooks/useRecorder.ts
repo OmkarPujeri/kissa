@@ -107,7 +107,6 @@ export function useRecorder(): UseRecorderResult {
     }
 
     clearTimer();
-    stopStreamTracks();
     setIsRecording(false);
 
     const promise = new Promise<Blob | null>((resolve) => {
@@ -116,6 +115,15 @@ export function useRecorder(): UseRecorderResult {
     stopPromiseRef.current = promise;
 
     try {
+      // Request any buffered chunk before stopping; stream tracks are stopped inside finishStop
+      // after onstop fires so iOS Safari does not truncate the final audio buffer.
+      if (typeof recorder.requestData === "function") {
+        try {
+          recorder.requestData();
+        } catch {
+          // ignore browsers that disallow requestData during stop
+        }
+      }
       recorder.stop();
     } catch {
       finishStop(null);
@@ -216,7 +224,8 @@ export function useRecorder(): UseRecorderResult {
     };
 
     try {
-      recorder.start();
+      // 250ms timeslice flushes audio chunks progressively on mobile Safari / Android Chrome.
+      recorder.start(250);
     } catch {
       stopStreamTracks();
       recorderRef.current = null;

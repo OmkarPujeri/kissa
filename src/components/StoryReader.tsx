@@ -3,10 +3,17 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AskSheet, type AskCharacterOption, type AskPhase } from "@/components/AskSheet";
+import { MemoryCard } from "@/components/MemoryCard";
 import { PlayerDock } from "@/components/PlayerDock";
+import { RecallPanel } from "@/components/RecallPanel";
 import { ScriptView } from "@/components/ScriptView";
 import { useAudioQueue } from "@/hooks/useAudioQueue";
 import { useRecorder } from "@/hooks/useRecorder";
+import {
+  loadMemoryCardForStory,
+  saveMemoryCard,
+  type MemoryCardData,
+} from "@/lib/memory";
 import { COLOR_VAR, languageLabel, resolveCharacterColor, type StoryDetail } from "@/lib/types";
 
 interface StoryReaderProps {
@@ -80,9 +87,32 @@ export function StoryReader({ story }: StoryReaderProps) {
   const [contextMaxIdx, setContextMaxIdx] = useState<number | null>(null);
   const [wasPlayingBeforeAsk, setWasPlayingBeforeAsk] = useState(false);
 
+  // Phase 4: Chapter recall, Memory Card, and "Before we go on" (?revisit=1)
+  const [savedCard, setSavedCard] = useState<MemoryCardData | null>(null);
+  const [recallOpen, setRecallOpen] = useState(false);
+  const [showRevisitPrompt, setShowRevisitPrompt] = useState(false);
+  const [showSavedCard, setShowSavedCard] = useState(false);
+
   const replyAudioRef = useRef<HTMLAudioElement | null>(null);
   const replyAudioSrcRef = useRef<string | null>(null);
   const askTokenRef = useRef(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      const card = loadMemoryCardForStory(story.id);
+      if (card) setSavedCard(card);
+      const isForcedRevisit =
+        new URLSearchParams(window.location.search).get("revisit") === "1";
+      if (isForcedRevisit || (card && card.missed.length > 0)) {
+        setShowRevisitPrompt(true);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [story.id]);
 
   const ensureReplyAudio = useCallback(() => {
     if (!replyAudioRef.current) {
@@ -171,7 +201,6 @@ export function StoryReader({ story }: StoryReaderProps) {
     [ensureReplyAudio, playFiller, queue.currentIndex, selectedCharacterId, stopReplyAudio, story.id],
   );
 
-  // Opens AskSheet without auto-starting the microphone.
   const handleOpenAsk = useCallback(() => {
     if (!sheetOpen) {
       setWasPlayingBeforeAsk(queue.status === "playing" || queue.status === "loading");
@@ -187,6 +216,21 @@ export function StoryReader({ story }: StoryReaderProps) {
     setSheetOpen(true);
     ensureReplyAudio();
   }, [ensureReplyAudio, pause, queue.status, recorder, sheetOpen, stopReplyAudio]);
+
+  const handleOpenRecall = useCallback(() => {
+    pause();
+    stopReplyAudio();
+    recorder.cancel();
+    setSheetOpen(false);
+    setShowSavedCard(false);
+    setShowRevisitPrompt(false);
+    setRecallOpen(true);
+  }, [pause, recorder, stopReplyAudio]);
+
+  const handleRecallComplete = useCallback((card: MemoryCardData) => {
+    saveMemoryCard(card);
+    setSavedCard(card);
+  }, []);
 
   const handleStartRecording = useCallback(async () => {
     if (askPhase === "starting" || askPhase === "recording" || askPhase === "thinking") return;
@@ -220,7 +264,6 @@ export function StoryReader({ story }: StoryReaderProps) {
     setAskPhase("idle");
   }, [recorder]);
 
-  // Auto-send when the 25-second countdown naturally hits zero.
   const prevRecordingRef = useRef(false);
   useEffect(() => {
     if (
@@ -266,24 +309,23 @@ export function StoryReader({ story }: StoryReaderProps) {
     setAskPhase("idle");
   }, [recorder, stopReplyAudio]);
 
-  // Keyboard shortcuts: Space (play/pause), M (open Ask sheet).
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName?.toLowerCase();
       if (tag === "input" || tag === "textarea" || tag === "button" || tag === "a") return;
 
-      if (e.code === "Space" && !sheetOpen) {
+      if (e.code === "Space" && !sheetOpen && !recallOpen) {
         e.preventDefault();
         togglePlay();
-      } else if (e.code === "KeyM" && !e.repeat && !sheetOpen) {
+      } else if (e.code === "KeyM" && !e.repeat && !sheetOpen && !recallOpen) {
         e.preventDefault();
         handleOpenAsk();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [handleOpenAsk, sheetOpen, togglePlay]);
+  }, [handleOpenAsk, recallOpen, sheetOpen, togglePlay]);
 
   useEffect(() => {
     const audioElRef = replyAudioRef;
@@ -295,6 +337,9 @@ export function StoryReader({ story }: StoryReaderProps) {
   }, []);
 
   const currentSeg = story.segments[queue.currentIndex];
+  const revisitPoint =
+    savedCard?.missed[0] ?? story.recallQuestions[0]?.question ?? null;
+  const leadCharacter = askableCharacters[0];
 
   return (
     <div className="min-h-screen flex flex-col bg-paper text-ink">
@@ -344,6 +389,56 @@ export function StoryReader({ story }: StoryReaderProps) {
       </header>
 
       <main id="main-content" className="flex-1">
+        {/* "Before we go on" return-visit prompt (also triggered via ?revisit=1) */}
+        {showRevisitPrompt && revisitPoint ? (
+          <div className="w-full max-w-[66ch] mx-auto px-4 sm:px-6 pt-5">
+            <div
+              className="rounded-2xl border border-border-strong p-4 sm:p-5 space-y-3"
+              style={{
+                backgroundColor: leadCharacter?.washVar ?? "var(--narrator-wash)",
+                boxShadow: "var(--shadow-card)",
+              }}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p
+                  className="text-xs font-semibold uppercase tracking-[0.08em]"
+                  style={{ color: leadCharacter?.colorVar ?? "var(--brand)" }}
+                >
+                  Before we go on
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setShowRevisitPrompt(false)}
+                  className="text-xs font-medium text-muted hover:text-ink cursor-pointer"
+                >
+                  Skip
+                </button>
+              </div>
+              <p className="font-story text-[18px] leading-[1.6] text-ink">
+                {savedCard?.missed[0]
+                  ? `Quick check from last time: do you remember this detail? "${revisitPoint}"`
+                  : revisitPoint}
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleOpenRecall}
+                  className="h-9 px-4 rounded-full bg-accent text-accent-ink hover:bg-accent-hover text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  Answer by voice or text
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowRevisitPrompt(false)}
+                  className="h-9 px-3.5 rounded-full border border-border-strong bg-surface text-xs font-medium text-ink hover:bg-paper-elevated transition-colors cursor-pointer"
+                >
+                  Continue story
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : null}
+
         <ScriptView
           characters={story.characters}
           segments={story.segments}
@@ -351,6 +446,47 @@ export function StoryReader({ story }: StoryReaderProps) {
           isPlaying={queue.status === "playing"}
           onSelectSegment={queue.seekTo}
         />
+
+        {/* End-of-chapter recall entry card */}
+        {story.recallQuestions.length > 0 ? (
+          <div className="w-full max-w-[66ch] mx-auto px-4 sm:px-6 -mt-28 pb-36 space-y-4">
+            <div
+              className="rounded-2xl bg-surface border border-border p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+              style={{ boxShadow: "var(--shadow-card)" }}
+            >
+              <div className="space-y-1">
+                <h2 className="font-story text-[22px] leading-tight text-ink">
+                  {queue.status === "ended" ? "Finished the chapter" : "End of chapter recall"}
+                </h2>
+                <p className="text-sm text-muted">
+                  Answer {story.recallQuestions.length} short questions to save a Memory Card (no score).
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleOpenRecall}
+                  className="h-11 px-5 rounded-full bg-accent text-accent-ink hover:bg-accent-hover text-sm font-semibold transition-colors cursor-pointer"
+                >
+                  {savedCard ? "Retake recall" : "Check recall"}
+                </button>
+                {savedCard ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowSavedCard((prev) => !prev)}
+                    className="h-11 px-4 rounded-full border border-border-strong bg-paper text-sm font-medium text-ink hover:bg-paper-elevated transition-colors cursor-pointer"
+                  >
+                    {showSavedCard ? "Hide card" : "View Memory Card"}
+                  </button>
+                ) : null}
+              </div>
+            </div>
+
+            {showSavedCard && savedCard ? (
+              <MemoryCard card={savedCard} onClose={() => setShowSavedCard(false)} />
+            ) : null}
+          </div>
+        ) : null}
       </main>
 
       <PlayerDock
@@ -390,6 +526,16 @@ export function StoryReader({ story }: StoryReaderProps) {
         onReplayReply={handleReplayReply}
         onAskAgain={handleAskAgain}
         onClose={handleCloseSheet}
+      />
+
+      <RecallPanel
+        open={recallOpen}
+        storyId={story.id}
+        storyTitle={story.title}
+        language={story.language}
+        questions={story.recallQuestions}
+        onComplete={handleRecallComplete}
+        onClose={() => setRecallOpen(false)}
       />
     </div>
   );

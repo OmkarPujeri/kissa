@@ -4,10 +4,10 @@ import { getSupabaseAdmin } from "./db";
 export type RateLimitKind = "ask" | "recall" | "ingest" | "scan";
 
 const DAILY_LIMITS: Record<RateLimitKind, number> = {
-  ask: 15,
-  recall: 15,
+  ask: 10,
+  recall: 10,
   ingest: 2,
-  scan: 3,
+  scan: 2,
 };
 
 export function isLiveFeaturesEnabled(): boolean {

@@ -105,15 +105,14 @@ export function CreateChapterClient() {
     setScanFile(file);
   };
 
-  const handleExtract = async () => {
-    if (!scanFile || scanning) return;
+  const runScan = async (fileToScan: File) => {
     setError(null);
     setNotice(null);
     setScanning(true);
 
     try {
       const form = new FormData();
-      form.append("file", scanFile);
+      form.append("file", fileToScan);
       if (language !== "auto") form.append("language", language);
 
       const res = await fetch("/api/scan", { method: "POST", body: form });
@@ -125,7 +124,6 @@ export function CreateChapterClient() {
             ? data.error
             : "Could not read that page right now. Try again or paste the text instead.";
         setError(message);
-        setScanning(false);
         return;
       }
 
@@ -134,7 +132,6 @@ export function CreateChapterClient() {
         setError(
           "Could not read any text from that page. Try a sharper, well-lit photo or paste the text instead.",
         );
-        setScanning(false);
         return;
       }
 
@@ -145,9 +142,39 @@ export function CreateChapterClient() {
           ? "We read your page and trimmed it to the first 4,000 characters so it fits. Review and edit below before creating your audiobook."
           : "We read your page. Review and edit the text below before creating your audiobook.",
       );
-      setScanning(false);
     } catch {
       setError("Network error while reading that page. Please try again.");
+    } finally {
+      setScanning(false);
+    }
+  };
+
+  const handleExtract = async () => {
+    if (!scanFile || scanning || submitting) return;
+    await runScan(scanFile);
+  };
+
+  const handleTrySamplePdf = async () => {
+    if (scanning || submitting) return;
+    setError(null);
+    setNotice(null);
+    setScanning(true);
+
+    try {
+      const res = await fetch("/samples/clockmaker-sample.pdf");
+      if (!res.ok) {
+        setError("Could not load the sample PDF right now. Try again or paste the text instead.");
+        setScanning(false);
+        return;
+      }
+      const blob = await res.blob();
+      const file = new File([blob], "clockmaker-sample.pdf", {
+        type: "application/pdf",
+      });
+      setScanFile(file);
+      await runScan(file);
+    } catch {
+      setError("Network error while loading the sample PDF. Please try again.");
       setScanning(false);
     }
   };
@@ -342,6 +369,24 @@ export function CreateChapterClient() {
                   className="sr-only"
                 />
               </label>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={handleTrySamplePdf}
+                  disabled={scanning || submitting}
+                  className="text-sm font-semibold text-brand hover:text-brand-hover transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  Try sample PDF
+                </button>
+                <a
+                  href="/samples/clockmaker-sample.pdf"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs text-muted hover:text-ink transition-colors"
+                >
+                  Download PDF
+                </a>
+              </div>
               <div className="flex flex-wrap items-center gap-3">
                 <button
                   type="button"

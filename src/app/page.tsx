@@ -8,16 +8,16 @@ import type { StoryDetail } from "@/lib/types";
 
 const FEATURES = [
   {
-    title: "Multi-voice narration",
-    body: "Every character speaks in a distinct Hindi, Hinglish, or English voice with automatic line highlighting.",
+    title: "Paste or scan a page",
+    body: "Drop in up to 4,000 characters, upload a PDF, or snap a photo of a book page. Sarvam Document AI extracts clean reading-order text.",
   },
   {
-    title: "Spoiler-safe interruptions",
-    body: "Pause any line to ask a character a question. Only lines up to your pause point are ever sent to the model.",
+    title: "Listen in distinct voices",
+    body: "Every character is cast automatically in Hindi, Hinglish, or English with line-by-line highlighting and instant prefetch.",
   },
   {
-    title: "Chapter recall cards",
-    body: "Finish a story with two quick spoken questions and save a Memory Card to revisit later.",
+    title: "Ask without spoilers & remember",
+    body: "Pause any line to question a character using only lines heard so far, then finish with quick recall and a saved Memory Card.",
   },
 ];
 
@@ -33,31 +33,29 @@ async function HomeContent() {
     <>
       <section className="max-w-6xl w-full mx-auto px-5 sm:px-8 pt-10 pb-10 sm:pt-14 sm:pb-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
         <div className="lg:col-span-7">
-          <h1 className="font-story text-[44px] sm:text-[60px] leading-[1.06] tracking-[-0.02em] text-ink text-balance">
-            Stories you can talk back to.
+          <h1 className="font-story text-[42px] sm:text-[58px] leading-[1.06] tracking-[-0.02em] text-ink text-balance">
+            Turn any chapter into a full-cast audiobook.
           </h1>
         </div>
 
         <div className="lg:col-span-5 space-y-5">
           <p className="text-[17px] leading-[1.6] text-muted max-w-[44ch]">
-            Characters read aloud in their own voices across Hindi, Hinglish, and English.
-            Pause any line to ask a question, hear an in-character reply, and remember what you read.
+            Paste text or scan a book page. Characters read it aloud in Hindi, Hinglish, or English,
+            and you can pause any line to ask questions without spoilers.
           </p>
 
           <div className="flex flex-wrap items-center gap-4">
-            {firstStory ? (
-              <Link
-                href={`/story/${firstStory.id}`}
-                className="inline-flex items-center justify-center rounded-full bg-accent text-accent-ink px-6 h-11 text-[15px] font-semibold hover:bg-accent-hover transition-colors"
-              >
-                Start listening
-              </Link>
-            ) : null}
+            <Link
+              href="/create"
+              className="inline-flex items-center justify-center rounded-full bg-accent text-accent-ink px-6 h-11 text-[15px] font-semibold hover:bg-accent-hover transition-colors"
+            >
+              Create audiobook
+            </Link>
             <a
               href="#studio"
               className="text-[15px] font-semibold text-brand hover:text-brand-hover transition-colors inline-flex items-center gap-1"
             >
-              Try the live preview
+              Try a live demo
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <line x1="5" y1="12" x2="19" y2="12" />
                 <polyline points="12 5 19 12 12 19" />

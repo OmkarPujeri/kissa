@@ -2,16 +2,37 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { loadSavedPosition, savePosition } from "@/lib/memory";
+import type { LanguageCode } from "@/lib/schema";
 import type { SegmentItem } from "@/lib/types";
 
 export type PlayerStatus = "idle" | "loading" | "playing" | "paused" | "ended" | "error";
 
 interface UseAudioQueueOptions {
   storyId: string;
+  storyLanguage: LanguageCode;
+  activeLanguage: LanguageCode;
   segments: SegmentItem[];
+  voiceOverrides?: Record<string, string>;
+  paceOverrides?: Record<string, number>;
 }
 
-export function useAudioQueue({ storyId, segments }: UseAudioQueueOptions) {
+function makeCacheKey(
+  segmentId: string,
+  language: LanguageCode,
+  speaker?: string,
+  pace?: number,
+): string {
+  return `${segmentId}|${language}|${speaker ?? ""}|${pace !== undefined ? pace.toFixed(2) : ""}`;
+}
+
+export function useAudioQueue({
+  storyId,
+  storyLanguage,
+  activeLanguage,
+  segments,
+  voiceOverrides = {},
+  paceOverrides = {},
+}: UseAudioQueueOptions) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [status, setStatus] = useState<PlayerStatus>("idle");
   const [error, setError] = useState<string | null>(null);
@@ -27,14 +48,24 @@ export function useAudioQueue({ storyId, segments }: UseAudioQueueOptions) {
   const currentIndexRef = useRef(0);
   const playbackRateRef = useRef(1);
   const segmentsRef = useRef(segments);
+  const activeLanguageRef = useRef(activeLanguage);
+  const voiceOverridesRef = useRef(voiceOverrides);
+  const paceOverridesRef = useRef(paceOverrides);
   const playFnRef = useRef<(index: number) => Promise<void>>(async () => {});
 
   useEffect(() => {
     segmentsRef.current = segments;
-    for (const seg of segments) {
-      if (seg.audioUrl) urlCacheRef.current.set(seg.id, seg.audioUrl);
+    activeLanguageRef.current = activeLanguage;
+    voiceOverridesRef.current = voiceOverrides;
+    paceOverridesRef.current = paceOverrides;
+    if (activeLanguage === storyLanguage) {
+      for (const seg of segments) {
+        if (seg.audioUrl) {
+          urlCacheRef.current.set(makeCacheKey(seg.id, storyLanguage), seg.audioUrl);
+        }
+      }
     }
-  }, [segments]);
+  }, [activeLanguage, paceOverrides, segments, storyLanguage, voiceOverrides]);
 
   useEffect(() => {
     currentIndexRef.current = currentIndex;
@@ -74,37 +105,62 @@ export function useAudioQueue({ storyId, segments }: UseAudioQueueOptions) {
     return audioRef.current;
   }, []);
 
-  const resolveAudioUrl = useCallback(async (segment: SegmentItem): Promise<string> => {
-    const cached = urlCacheRef.current.get(segment.id) ?? segment.audioUrl;
-    if (cached) {
-      urlCacheRef.current.set(segment.id, cached);
-      return cached;
-    }
+  const resolveAudioUrl = useCallback(
+    async (segment: SegmentItem): Promise<string> => {
+      const lang = activeLanguageRef.current;
+      const speakerOverride = voiceOverridesRef.current[segment.speakerId];
+      const paceOverride = paceOverridesRef.current[segment.speakerId];
+      const isDefault = lang === storyLanguage && !speakerOverride && paceOverride === undefined;
 
-    const res = await fetch("/api/tts", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ segmentId: segment.id }),
-    });
-    const data = (await res.json()) as { audioUrl?: string; error?: string };
-    if (!res.ok || !data.audioUrl) {
-      throw new Error(data.error ?? "Could not load audio for this line. Please try again.");
-    }
-    urlCacheRef.current.set(segment.id, data.audioUrl);
-    return data.audioUrl;
-  }, []);
+      const cacheKey = makeCacheKey(segment.id, lang, speakerOverride, paceOverride);
+      const cached = urlCacheRef.current.get(cacheKey) ?? (isDefault ? segment.audioUrl : null);
+      if (cached) {
+        urlCacheRef.current.set(cacheKey, cached);
+        return cached;
+      }
+
+      const payload: Record<string, unknown> = { segmentId: segment.id };
+      if (lang !== storyLanguage) {
+        payload.language = lang;
+        payload.text = segment.text;
+      }
+      if (speakerOverride) payload.speaker = speakerOverride;
+      if (paceOverride !== undefined) payload.pace = paceOverride;
+
+      const res = await fetch("/api/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = (await res.json()) as { audioUrl?: string; error?: string };
+      if (!res.ok || !data.audioUrl) {
+        throw new Error(data.error ?? "Could not load audio for this line. Please try again.");
+      }
+      urlCacheRef.current.set(cacheKey, data.audioUrl);
+      return data.audioUrl;
+    },
+    [storyLanguage],
+  );
 
   const prefetchAhead = useCallback(
     (fromIndex: number) => {
       const list = segmentsRef.current;
+      const lang = activeLanguageRef.current;
       for (const offset of [1, 2]) {
         const next = list[fromIndex + offset];
-        if (!next || prefetchedRef.current.has(next.id)) continue;
-        prefetchedRef.current.add(next.id);
+        if (!next) continue;
+        const key = makeCacheKey(
+          next.id,
+          lang,
+          voiceOverridesRef.current[next.speakerId],
+          paceOverridesRef.current[next.speakerId],
+        );
+        if (prefetchedRef.current.has(key)) continue;
+        prefetchedRef.current.add(key);
         void resolveAudioUrl(next)
           .then((url) => fetch(url))
           .catch(() => {
-            prefetchedRef.current.delete(next.id);
+            prefetchedRef.current.delete(key);
           });
       }
     },
@@ -197,28 +253,9 @@ export function useAudioQueue({ storyId, segments }: UseAudioQueueOptions) {
       pause();
       return;
     }
-    if (status === "paused" && audioRef.current?.src && !audioRef.current.ended) {
-      const audio = audioRef.current;
-      const idx = currentIndexRef.current;
-      const token = ++playTokenRef.current;
-      audio.playbackRate = playbackRateRef.current;
-      setError(null);
-      void audio
-        .play()
-        .then(() => {
-          if (token !== playTokenRef.current) return;
-          setStatus("playing");
-          prefetchAhead(idx);
-        })
-        .catch(() => {
-          if (token !== playTokenRef.current) return;
-          void playFnRef.current(idx);
-        });
-      return;
-    }
     const target = status === "ended" ? 0 : currentIndexRef.current;
     void playSegmentAt(target);
-  }, [pause, playSegmentAt, prefetchAhead, status]);
+  }, [pause, playSegmentAt, status]);
 
   const seekTo = useCallback(
     (index: number) => {

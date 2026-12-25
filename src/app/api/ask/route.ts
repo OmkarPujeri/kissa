@@ -8,8 +8,8 @@ import { SarvamError } from "@/lib/sarvam/client";
 import { chatCompletion } from "@/lib/sarvam/llm";
 import { transcribeAudio } from "@/lib/sarvam/stt";
 import { synthesizeSpeech } from "@/lib/sarvam/tts";
-import type { Character, LanguageCode } from "@/lib/schema";
-import { resolveVoice } from "@/lib/voices";
+import { LanguageCodeSchema, type Character, type LanguageCode } from "@/lib/schema";
+import { isAllowedVoice, resolveVoice } from "@/lib/voices";
 
 const MAX_AUDIO_BYTES = 5 * 1024 * 1024; // 5 MB safety cap (25s WebM/MP4 is typically < 500 KB)
 const ALLOWED_AUDIO_PREFIXES = ["audio/", "video/mp4", "video/webm"];
@@ -19,6 +19,9 @@ const AskFieldsSchema = z.object({
   index: z.coerce.number().int().min(0).max(200),
   characterId: z.string().min(1).max(60).optional(),
   text: z.string().trim().min(1).max(500).optional(),
+  language: LanguageCodeSchema.optional(),
+  speaker: z.string().min(1).max(64).optional(),
+  pace: z.coerce.number().min(0.85).max(1.25).optional(),
 });
 
 interface StoryRow {
@@ -55,11 +58,17 @@ export async function POST(req: Request) {
   }
 
   const rawText = formData.get("text");
+  const rawLang = formData.get("language");
+  const rawSpeaker = formData.get("speaker");
+  const rawPace = formData.get("pace");
   const parsed = AskFieldsSchema.safeParse({
     storyId: formData.get("storyId"),
     index: formData.get("index"),
     characterId: formData.get("characterId") || undefined,
     text: typeof rawText === "string" && rawText.trim().length > 0 ? rawText : undefined,
+    language: typeof rawLang === "string" && rawLang.trim().length > 0 ? rawLang : undefined,
+    speaker: typeof rawSpeaker === "string" && rawSpeaker.trim().length > 0 ? rawSpeaker : undefined,
+    pace: typeof rawPace === "string" && rawPace.trim().length > 0 ? rawPace : undefined,
   });
 
   if (!parsed.success) {
@@ -174,12 +183,14 @@ export async function POST(req: Request) {
       }
     }
 
-    // 2. Generate spoiler-safe in-character reply using ONLY lines 0..index.
+    // 2. Generate spoiler-safe in-character reply using ONLY lines 0..index,
+    // replying in the listener's active language (if switched mid-chapter).
+    const activeLanguage: LanguageCode = parsed.data.language ?? story.language;
     const tLlm = Date.now();
     const messages = buildAskMessages({
       character,
       characters: story.characters,
-      language: story.language,
+      language: activeLanguage,
       segmentsUpToPause,
       question,
     });
@@ -193,14 +204,17 @@ export async function POST(req: Request) {
     const llmMs = Date.now() - tLlm;
     const answer = llm.content.replaceAll("—", ", ").trim();
 
-    // 3. Speak reply in the chosen character's persona voice.
+    // 3. Speak reply in the chosen character's persona voice (respecting Director overrides).
     const tTts = Date.now();
-    const speaker = resolveVoice(character, story.language);
+    const speaker =
+      parsed.data.speaker && isAllowedVoice(parsed.data.speaker)
+        ? parsed.data.speaker
+        : resolveVoice(character, activeLanguage);
     const speech = await synthesizeSpeech({
       text: answer,
-      languageCode: toSarvamLanguageCode(story.language),
+      languageCode: toSarvamLanguageCode(activeLanguage),
       speaker,
-      pace: 1.0,
+      pace: parsed.data.pace ?? 1.0,
     });
     const ttsMs = Date.now() - tTts;
 

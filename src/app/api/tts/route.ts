@@ -4,11 +4,15 @@ import { getOrCreateCachedAudio } from "@/lib/audioCache";
 import { getSupabaseAdmin } from "@/lib/db";
 import { toSarvamLanguageCode } from "@/lib/languages";
 import { isLiveFeaturesEnabled } from "@/lib/rateLimit";
-import type { Character, LanguageCode } from "@/lib/schema";
-import { resolveVoice } from "@/lib/voices";
+import { LanguageCodeSchema, type Character, type LanguageCode } from "@/lib/schema";
+import { isAllowedVoice, resolveVoice } from "@/lib/voices";
 
 const TtsRequestSchema = z.object({
   segmentId: z.uuid(),
+  language: LanguageCodeSchema.optional(),
+  text: z.string().trim().min(1).max(600).optional(),
+  speaker: z.string().min(1).max(64).optional(),
+  pace: z.number().min(0.85).max(1.25).optional(),
 });
 
 interface SegmentRow {
@@ -39,6 +43,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Please provide a valid segmentId." }, { status: 400 });
   }
 
+  if (parsed.data.speaker && !isAllowedVoice(parsed.data.speaker)) {
+    return NextResponse.json({ error: "Selected voice is not supported." }, { status: 400 });
+  }
+
   try {
     const supabase = getSupabaseAdmin();
     const { data: segData, error: segErr } = await supabase
@@ -53,7 +61,11 @@ export async function POST(req: Request) {
     }
 
     const segment = segData as SegmentRow;
-    if (segment.audio_url) {
+    const hasOverride = Boolean(
+      parsed.data.language || parsed.data.text || parsed.data.speaker || parsed.data.pace !== undefined,
+    );
+
+    if (!hasOverride && segment.audio_url) {
       return NextResponse.json({ audioUrl: segment.audio_url, cacheHit: true });
     }
 
@@ -76,23 +88,41 @@ export async function POST(req: Request) {
     }
 
     const story = storyData as StoryRow;
+    const effectiveLanguage: LanguageCode = parsed.data.language ?? story.language;
+    const isOriginalLanguage = effectiveLanguage === story.language;
+
+    // If no actual changes vs. stored segment, return cached segment audio_url immediately.
+    const isDefault =
+      isOriginalLanguage &&
+      !parsed.data.text &&
+      !parsed.data.speaker &&
+      parsed.data.pace === undefined;
+    if (isDefault && segment.audio_url) {
+      return NextResponse.json({ audioUrl: segment.audio_url, cacheHit: true });
+    }
+
     const character =
       story.characters.find((c) => c.id === segment.speaker_id) ??
       story.characters.find((c) => c.id === "narrator") ??
       story.characters[0];
 
-    const speaker = resolveVoice(character, story.language);
+    const speaker = parsed.data.speaker ?? resolveVoice(character, effectiveLanguage);
+    const pace = parsed.data.pace ?? segment.pace;
+    const text = parsed.data.text ?? segment.text;
+
     const result = await getOrCreateCachedAudio({
       speaker,
-      languageCode: toSarvamLanguageCode(story.language),
-      pace: segment.pace,
-      text: segment.text,
+      languageCode: toSarvamLanguageCode(effectiveLanguage),
+      pace,
+      text,
     });
 
-    await supabase
-      .from("segments")
-      .update({ audio_url: result.audioUrl })
-      .eq("id", segment.id);
+    if (isDefault) {
+      await supabase
+        .from("segments")
+        .update({ audio_url: result.audioUrl })
+        .eq("id", segment.id);
+    }
 
     return NextResponse.json({
       audioUrl: result.audioUrl,

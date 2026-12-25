@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSupabaseAdmin } from "@/lib/db";
+import { toSarvamLanguageCode } from "@/lib/languages";
 import { buildRecallMessages } from "@/lib/prompts";
 import { checkAndIncrementUsage, isLiveFeaturesEnabled } from "@/lib/rateLimit";
 import { SarvamError } from "@/lib/sarvam/client";
@@ -214,7 +215,7 @@ export async function POST(req: Request) {
     const speaker = resolveVoice(narrator, story.language);
     const speech = await synthesizeSpeech({
       text: cleanReply,
-      languageCode: story.language,
+      languageCode: toSarvamLanguageCode(story.language),
       speaker,
       pace: 1.0,
     });

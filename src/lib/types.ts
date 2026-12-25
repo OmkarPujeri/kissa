@@ -53,6 +53,4 @@ export const COLOR_VAR: Record<CharacterColor, string> = {
   plum: "var(--color-plum)",
 };
 
-export function languageLabel(language: LanguageCode): string {
-  return language === "hi-IN" ? "Hindi · Hinglish" : "English";
-}
+export { languageLabel, languageTag, toSarvamLanguageCode } from "./languages";

@@ -8,6 +8,7 @@ import {
   getPublicAudioUrl,
 } from "../src/lib/audioCache";
 import { getSupabaseAdmin } from "../src/lib/db";
+import { toSarvamLanguageCode } from "../src/lib/languages";
 import { DemoStorySchema, type DemoStory } from "../src/lib/schema";
 import { resolveVoice } from "../src/lib/voices";
 
@@ -55,7 +56,7 @@ async function checkCacheMisses(demos: DemoStory[]): Promise<number> {
       const hash = computeAudioHash({
         model: DEFAULT_TTS_MODEL,
         speaker,
-        languageCode: demo.language,
+        languageCode: toSarvamLanguageCode(demo.language),
         pace: seg.pace,
         text: seg.text,
       });
@@ -117,7 +118,7 @@ async function seedDemo(demo: DemoStory, opts: { withAudio: boolean }) {
       const speaker = resolveVoice(character, demo.language, demo.slug);
       const res = await getOrCreateCachedAudio({
         speaker,
-        languageCode: demo.language,
+        languageCode: toSarvamLanguageCode(demo.language),
         pace: seg.pace,
         text: seg.text,
       });

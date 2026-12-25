@@ -1,0 +1,27 @@
+{
+  "slug": "tenali-rama",
+  "title": "Tenali Rama & the Brinjal Curry",
+  "language": "hinglish",
+  "characters": [
+    { "id": "narrator", "name": "Narrator", "persona": "masti bhara, tez Hinglish storyteller", "archetype": "narrator_hi", "color": "ink" },
+    { "id": "tenali", "name": "Tenali Raman", "persona": "chalaak, hasmukh aur tez-dimaag darbari", "archetype": "lion_hi", "color": "lion" },
+    { "id": "raja", "name": "Raja Krishnadevaraya", "persona": "shahi, gusse mein jaldi aane wala par insaaf pasand raja", "archetype": "bright_male", "color": "rabbit" }
+  ],
+  "segments": [
+    { "idx": 0, "speaker_id": "narrator", "text": "तेनाली रमन के घर में एक दिन उनकी पत्नी ने खुश होकर बैंगन की सब्ज़ी बनाई. खुशबू पूरे मोहल्ले में फैल गई थी.", "pace": 1.0, "pause_after_ms": 420 },
+    { "idx": 1, "speaker_id": "tenali", "text": "अरे! यह बैंगन की सब्ज़ी तो कमाल की है. मुझे इसका secret recipe ज़रूर पता चलना चाहिए.", "pace": 1.04, "pause_after_ms": 380 },
+    { "idx": 2, "speaker_id": "raja", "text": "तेनाली, सुना है तुम्हारे घर में बहुत tasty बैंगन की सब्ज़ी बनी है. हम भी taste करना चाहते हैं.", "pace": 1.0, "pause_after_ms": 400 },
+    { "idx": 3, "speaker_id": "tenali", "text": "Maharaj, सब्ज़ी तो खत्म हो गई. लेकिन अगर आप चाहें तो मैं आपके लिए एक नया experiment कर सकता हूँ.", "pace": 1.04, "pause_after_ms": 400 },
+    { "idx": 4, "speaker_id": "raja", "text": "कैसा experiment? अगर सब्ज़ी अच्छी नहीं हुई तो तुम्हें सज़ा मिलेगी.", "pace": 0.96, "pause_after_ms": 420 },
+    { "idx": 5, "speaker_id": "tenali", "text": "Maharaj, बैंगन को सब्ज़ी बनने से पहले थोड़ा special treatment मिलता है. मैं आपको दिखाता हूँ.", "pace": 1.02, "pause_after_ms": 400 },
+    { "idx": 6, "speaker_id": "narrator", "text": "तेनाली राजा को रसोई में ले गए और बैंगन को छोटा सा काटकर नए मसाले के साथ पकाया. राजा ने पहला निवाला खाया.", "pace": 1.0, "pause_after_ms": 420 },
+    { "idx": 7, "speaker_id": "raja", "text": "वाह! यह तो बहुत delicious है. तेनाली, तुमने तो कमाल कर दिया.", "pace": 1.04, "pause_after_ms": 380 },
+    { "idx": 8, "speaker_id": "tenali", "text": "Maharaj, असली secret यह है कि हर छोटी चीज़ को इज़्ज़त से पकाओ, फिर वह बड़ी चीज़ बन जाती है.", "pace": 1.0, "pause_after_ms": 420 },
+    { "idx": 9, "speaker_id": "raja", "text": "तुम्हारी बात में दम है. आज से रसोई में बैंगन को special जगह मिलेगी.", "pace": 1.0, "pause_after_ms": 420 },
+    { "idx": 10, "speaker_id": "narrator", "text": "इस तरह तेनाली रमन ने एक simple बैंगन से राजा को एक बड़ी सीख दे दी, और सब्ज़ी की खुशबू हमेशा याद रही.", "pace": 0.98, "pause_after_ms": 480 }
+  ],
+  "recall_questions": [
+    { "position": 0, "question": "राजा ने तेनाली से क्या माँगा और तेनाली ने क्या जवाब दिया?", "key_points": ["राजा ने तेनाली के घर की बैंगन की सब्ज़ी taste करनी चाही।", "तेनाली ने कहा कि सब्ज़ी खत्म हो गई है।", "उसने राजा के लिए एक नया experiment करने की पेशकश की।"] },
+    { "position": 1, "question": "तेनाली ने राजा को कौन सी सीख दी?", "key_points": ["हर छोटी चीज़ को इज़्ज़त से पकाना चाहिए।", "छोटी चीज़ भी सही तरीके से बड़ी बन जाती है।", "राजा ने बैंगन को रसोई में special जगह देने का वादा किया।"] }
+  ]
+}

@@ -1,4 +1,5 @@
 import type { ChatMessage } from "./sarvam/llm";
+import { languageScriptInstruction } from "./languages";
 import type { Character, LanguageCode } from "./schema";
 
 export interface StorySegmentForPrompt {
@@ -23,10 +24,7 @@ export function buildAskMessages(params: {
     })
     .join("\n");
 
-  const languageRule =
-    params.language === "hi-IN"
-      ? "Reply in natural Hindi/Hinglish matching the user's question. Write ALL Hindi words in Devanagari script (never romanized Hindi). Common English words like plan, boss, deal, or time may stay in English."
-      : "Reply in natural, clear English.";
+  const languageRule = languageScriptInstruction(params.language);
 
   const systemPrompt = [
     `You are ${params.character.name} in a story. Personality: ${params.character.persona}.`,
@@ -56,9 +54,9 @@ export function buildRecallMessages(params: {
     .join("\n");
 
   const languageRule =
-    params.language === "hi-IN"
-      ? "Write remembered, missed, and reply in natural Hindi/Hinglish matching the story. Write ALL Hindi words in Devanagari script (never romanized Hindi)."
-      : "Write remembered, missed, and reply in clear, warm English.";
+    params.language === "en-IN"
+      ? "Write remembered, missed, and reply in clear, warm English."
+      : `${languageScriptInstruction(params.language)} Write remembered, missed, and reply in that language.`;
 
   const systemPrompt = [
     `You are a kind reading companion for the story "${params.storyTitle}".`,
@@ -92,9 +90,13 @@ export function buildIngestMessages(params: {
   const langInstruction =
     params.languageHint === "hi-IN"
       ? 'Set "language" to "hi-IN". Write ALL Hindi words in Devanagari script (never romanized Hindi). Everyday English words may stay in English.'
-      : params.languageHint === "en-IN"
-        ? 'Set "language" to "en-IN". Keep narration and dialogue in natural English.'
-        : 'Detect the language of the passage: set "language" to "hi-IN" if it contains Hindi or Hinglish (writing Hindi words in Devanagari), otherwise "en-IN".';
+      : params.languageHint === "mr-IN"
+        ? 'Set "language" to "mr-IN". Write ALL Marathi words in Devanagari script. Common English words may stay in English.'
+        : params.languageHint === "hinglish"
+          ? 'Set "language" to "hinglish". Write a natural conversational Hinglish script: Hindi words in Devanagari script, English words in Latin script.'
+          : params.languageHint === "en-IN"
+            ? 'Set "language" to "en-IN". Keep narration and dialogue in natural English.'
+            : 'Detect the language of the passage: set "language" to "hi-IN" if it contains Hindi (writing Hindi words in Devanagari), otherwise "en-IN".';
 
   const existingCast =
     params.knownCharacters && params.knownCharacters.length > 0

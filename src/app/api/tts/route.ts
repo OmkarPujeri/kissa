@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getOrCreateCachedAudio } from "@/lib/audioCache";
 import { getSupabaseAdmin } from "@/lib/db";
+import { toSarvamLanguageCode } from "@/lib/languages";
 import { isLiveFeaturesEnabled } from "@/lib/rateLimit";
 import type { Character, LanguageCode } from "@/lib/schema";
 import { resolveVoice } from "@/lib/voices";
@@ -83,7 +84,7 @@ export async function POST(req: Request) {
     const speaker = resolveVoice(character, story.language);
     const result = await getOrCreateCachedAudio({
       speaker,
-      languageCode: story.language,
+      languageCode: toSarvamLanguageCode(story.language),
       pace: segment.pace,
       text: segment.text,
     });

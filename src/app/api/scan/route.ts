@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { toSarvamLanguageCode } from "@/lib/languages";
 import { checkAndIncrementUsage, isLiveFeaturesEnabled } from "@/lib/rateLimit";
 import { SarvamError } from "@/lib/sarvam/client";
 import { extractDocumentText } from "@/lib/sarvam/vision";
@@ -49,7 +50,12 @@ export async function POST(req: Request) {
   }
 
   const rawLanguage = formData.get("language");
-  const language = rawLanguage === "hi-IN" || rawLanguage === "en-IN" ? rawLanguage : undefined;
+  const language =
+    rawLanguage === "hi-IN" || rawLanguage === "en-IN" || rawLanguage === "mr-IN"
+      ? rawLanguage
+      : rawLanguage === "hinglish"
+        ? toSarvamLanguageCode("hinglish")
+        : undefined;
 
   const limit = await checkAndIncrementUsage(req, "scan");
   if (!limit.allowed) {

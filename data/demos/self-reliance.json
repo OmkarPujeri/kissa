@@ -1,0 +1,25 @@
+{
+  "slug": "self-reliance",
+  "title": "Self-Reliance",
+  "language": "en-IN",
+  "characters": [
+    { "id": "narrator", "name": "Narrator", "persona": "firm, clear essay narrator", "archetype": "narrator_en", "color": "ink" },
+    { "id": "emerson", "name": "Emerson", "persona": "bold, encouraging, plain-spoken essayist", "archetype": "warm_male", "color": "lion" },
+    { "id": "student", "name": "The Student", "persona": "thoughtful, uncertain, ready to change", "archetype": "bright_male", "color": "rabbit" }
+  ],
+  "segments": [
+    { "idx": 0, "speaker_id": "narrator", "text": "To believe your own thought, to believe that what is true for you in your private heart is true for all men, that is genius. Speak your latent conviction, and it shall be the universal sense.", "pace": 0.96, "pause_after_ms": 440 },
+    { "idx": 1, "speaker_id": "emerson", "text": "Trust thyself: every heart vibrates to that iron string. Accept the place the divine providence has found for you, the society of your contemporaries, the connection of events.", "pace": 0.96, "pause_after_ms": 460 },
+    { "idx": 2, "speaker_id": "student", "text": "But what if my thought is small and the world does not listen?", "pace": 1.0, "pause_after_ms": 400 },
+    { "idx": 3, "speaker_id": "emerson", "text": "Great men have always done so, and confided themselves childlike to the genius of their age. They did not wait for permission to begin.", "pace": 0.96, "pause_after_ms": 440 },
+    { "idx": 4, "speaker_id": "narrator", "text": "He walked to the window and looked out at the road. The morning was ordinary, yet it seemed to ask for something brave.", "pace": 0.94, "pause_after_ms": 460 },
+    { "idx": 5, "speaker_id": "student", "text": "I have been imitating others because I feared being wrong.", "pace": 0.98, "pause_after_ms": 400 },
+    { "idx": 6, "speaker_id": "emerson", "text": "Insist on yourself; never imitate. Your own gift you can present every moment with the cumulative force of a whole life's cultivation.", "pace": 0.96, "pause_after_ms": 460 },
+    { "idx": 7, "speaker_id": "narrator", "text": "The student wrote the words in the margin of the book and closed it. For the first time that week, the page felt like a door.", "pace": 0.94, "pause_after_ms": 460 },
+    { "idx": 8, "speaker_id": "emerson", "text": "Nothing is at last sacred but the integrity of your own mind. Begin there, and the rest will follow.", "pace": 0.96, "pause_after_ms": 480 }
+  ],
+  "recall_questions": [
+    { "position": 0, "question": "What does Emerson say about trusting yourself and great men?", "key_points": ["Trust thyself: every heart vibrates to that iron string.", "Great men confided themselves childlike to the genius of their age.", "They did not wait for permission to begin."] },
+    { "position": 1, "question": "What advice does Emerson give the student about imitation?", "key_points": ["Insist on yourself; never imitate.", "Your own gift can be presented every moment with the force of a life's cultivation.", "The integrity of your own mind is what is sacred."] }
+  ]
+}

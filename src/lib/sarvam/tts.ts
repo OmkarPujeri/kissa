@@ -1,10 +1,11 @@
 import { sarvamFetch, sarvamHeaders, SarvamError } from "./client";
+import type { SarvamLanguageCode } from "@/lib/schema";
 
 const MAX_CHARS = 2500;
 
 export interface SynthesizeSpeechInput {
   text: string;
-  languageCode: "hi-IN" | "en-IN";
+  languageCode: SarvamLanguageCode;
   speaker: string;
   pace?: number;
   model?: string;

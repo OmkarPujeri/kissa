@@ -1,0 +1,27 @@
+{
+  "slug": "alice-wonderland",
+  "title": "Alice's Adventures in Wonderland",
+  "language": "en-IN",
+  "characters": [
+    { "id": "narrator", "name": "Narrator", "persona": "bright, curious Victorian storyteller", "archetype": "narrator_en", "color": "ink" },
+    { "id": "alice", "name": "Alice", "persona": "curious, polite, easily amazed young girl", "archetype": "bright_female", "color": "rabbit" },
+    { "id": "rabbit", "name": "White Rabbit", "persona": "anxious, hurried, always checking a pocket watch", "archetype": "bright_male", "color": "plum" },
+    { "id": "sister", "name": "Sister", "persona": "calm, practical older sister", "archetype": "calm_female", "color": "lion" }
+  ],
+  "segments": [
+    { "idx": 0, "speaker_id": "narrator", "text": "Alice was beginning to get very tired of sitting by her sister on the bank and having nothing to do. Once or twice she had peeped into the book her sister was reading, but it had no pictures or conversations.", "pace": 1.0, "pause_after_ms": 420 },
+    { "idx": 1, "speaker_id": "alice", "text": "What is the use of a book without pictures or conversations?", "pace": 1.02, "pause_after_ms": 380 },
+    { "idx": 2, "speaker_id": "sister", "text": "Sit still, Alice. You will wear yourself out with all this wondering.", "pace": 0.96, "pause_after_ms": 380 },
+    { "idx": 3, "speaker_id": "narrator", "text": "Suddenly a White Rabbit with pink eyes ran close by her. He took a watch out of his waistcoat pocket and looked at it, then hurried on.", "pace": 1.0, "pause_after_ms": 420 },
+    { "idx": 4, "speaker_id": "rabbit", "text": "Oh dear! Oh dear! I shall be too late!", "pace": 1.1, "pause_after_ms": 360 },
+    { "idx": 5, "speaker_id": "alice", "text": "A rabbit with a waistcoat and a watch? I must follow him at once.", "pace": 1.04, "pause_after_ms": 360 },
+    { "idx": 6, "speaker_id": "narrator", "text": "She ran across the field just in time to see the Rabbit pop down a large rabbit-hole under the hedge. Down went Alice after it, never once thinking how she would get out again.", "pace": 1.0, "pause_after_ms": 420 },
+    { "idx": 7, "speaker_id": "alice", "text": "Either the well is very deep, or I am falling very slowly. I wonder how many miles I have fallen by this time.", "pace": 1.0, "pause_after_ms": 400 },
+    { "idx": 8, "speaker_id": "narrator", "text": "She looked at the walls as she fell. Cupboards and book-shelves passed by, and here and there a map or a picture hung on a peg.", "pace": 0.98, "pause_after_ms": 420 },
+    { "idx": 9, "speaker_id": "narrator", "text": "Alice felt that she was dozing off when suddenly she came upon a low curtain she had not noticed before. Behind it was a little door about fifteen inches high.", "pace": 0.98, "pause_after_ms": 450 }
+  ],
+  "recall_questions": [
+    { "position": 0, "question": "Why did Alice decide to follow the White Rabbit, and what did she notice about him?", "key_points": ["The Rabbit wore a waistcoat and carried a pocket watch.", "He was muttering that he would be too late.", "Alice was bored and curious, so she ran after him into the rabbit-hole."] },
+    { "position": 1, "question": "What did Alice see while she was falling, and what did she find at the bottom?", "key_points": ["Cupboards, book-shelves, maps, and pictures passed by on the walls.", "She wondered how many miles she had fallen.", "She found a low curtain and a little door about fifteen inches high."] }
+  ]
+}

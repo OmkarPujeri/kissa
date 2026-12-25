@@ -1,6 +1,10 @@
 import { z } from "zod";
 
-export const LanguageCodeSchema = z.enum(["hi-IN", "en-IN"]);
+export const SarvamLanguageCodeSchema = z.enum(["en-IN", "hi-IN", "mr-IN"]);
+export type SarvamLanguageCode = z.infer<typeof SarvamLanguageCodeSchema>;
+
+// App-level languages. "hinglish" is code-mixed Hindi + English and maps to hi-IN for Sarvam calls.
+export const LanguageCodeSchema = z.enum(["en-IN", "hi-IN", "mr-IN", "hinglish"]);
 export type LanguageCode = z.infer<typeof LanguageCodeSchema>;
 
 export const ArchetypeSchema = z.enum([

@@ -16,6 +16,7 @@ export function useAudioQueue({ storyId, segments }: UseAudioQueueOptions) {
   const [status, setStatus] = useState<PlayerStatus>("idle");
   const [error, setError] = useState<string | null>(null);
   const [hasSavedResume, setHasSavedResume] = useState(false);
+  const [playbackRate, setPlaybackRateState] = useState(1);
 
   // Single reused HTMLAudioElement so iPhone Safari stays unlocked after the first tap.
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -24,6 +25,7 @@ export function useAudioQueue({ storyId, segments }: UseAudioQueueOptions) {
   const pauseTimerRef = useRef<number | null>(null);
   const playTokenRef = useRef(0);
   const currentIndexRef = useRef(0);
+  const playbackRateRef = useRef(1);
   const segmentsRef = useRef(segments);
   const playFnRef = useRef<(index: number) => Promise<void>>(async () => {});
 
@@ -66,6 +68,7 @@ export function useAudioQueue({ storyId, segments }: UseAudioQueueOptions) {
     if (!audioRef.current) {
       const el = new Audio();
       el.preload = "auto";
+      el.playbackRate = playbackRateRef.current;
       audioRef.current = el;
     }
     return audioRef.current;
@@ -160,6 +163,7 @@ export function useAudioQueue({ storyId, segments }: UseAudioQueueOptions) {
           setError("This line could not be played. Tap Play to try again.");
         };
 
+        audio.playbackRate = playbackRateRef.current;
         await audio.play();
         if (token !== playTokenRef.current) return;
         setStatus("playing");
@@ -197,6 +201,7 @@ export function useAudioQueue({ storyId, segments }: UseAudioQueueOptions) {
       const audio = audioRef.current;
       const idx = currentIndexRef.current;
       const token = ++playTokenRef.current;
+      audio.playbackRate = playbackRateRef.current;
       setError(null);
       void audio
         .play()
@@ -223,6 +228,12 @@ export function useAudioQueue({ storyId, segments }: UseAudioQueueOptions) {
     [playSegmentAt],
   );
 
+  const setPlaybackRate = useCallback((rate: number) => {
+    playbackRateRef.current = rate;
+    setPlaybackRateState(rate);
+    if (audioRef.current) audioRef.current.playbackRate = rate;
+  }, []);
+
   useEffect(() => {
     const audioElRef = audioRef;
     const tokenRef = playTokenRef;
@@ -238,6 +249,8 @@ export function useAudioQueue({ storyId, segments }: UseAudioQueueOptions) {
     status,
     error,
     hasSavedResume,
+    playbackRate,
+    setPlaybackRate,
     playSegmentAt,
     pause,
     togglePlay,

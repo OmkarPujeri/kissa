@@ -1,0 +1,26 @@
+{
+  "slug": "on-reading",
+  "title": "On Reading",
+  "language": "en-IN",
+  "characters": [
+    { "id": "narrator", "name": "Narrator", "persona": "reflective, lyrical essay narrator", "archetype": "narrator_en", "color": "ink" },
+    { "id": "reader", "name": "The Reader", "persona": "curious, honest, eager to understand", "archetype": "bright_female", "color": "rabbit" },
+    { "id": "teacher", "name": "The Teacher", "persona": "patient, warm, quietly wise guide", "archetype": "warm_male", "color": "lion" }
+  ],
+  "segments": [
+    { "idx": 0, "speaker_id": "narrator", "text": "What do we seek when we open a book? Not merely information, but a companion who has walked a little farther down the road and turns to speak.", "pace": 0.94, "pause_after_ms": 460 },
+    { "idx": 1, "speaker_id": "reader", "text": "I have read many books, yet I remember few facts. Does that mean my reading was wasted?", "pace": 1.0, "pause_after_ms": 400 },
+    { "idx": 2, "speaker_id": "teacher", "text": "No. A book does not ask to be memorized. It asks to be lived with until it changes the way you notice the world.", "pace": 0.96, "pause_after_ms": 440 },
+    { "idx": 3, "speaker_id": "narrator", "text": "The true reader is not in a hurry. He reads a page, pauses, and lets an old sentence meet a new morning.", "pace": 0.94, "pause_after_ms": 460 },
+    { "idx": 4, "speaker_id": "reader", "text": "Then why do some books feel like duty while others feel like freedom?", "pace": 1.0, "pause_after_ms": 400 },
+    { "idx": 5, "speaker_id": "teacher", "text": "Because some books speak to our vanity and others speak to our need. Read the second kind slowly.", "pace": 0.96, "pause_after_ms": 440 },
+    { "idx": 6, "speaker_id": "narrator", "text": "A library, said the teacher, is not a warehouse of answers. It is a room full of questions that have learned patience.", "pace": 0.94, "pause_after_ms": 460 },
+    { "idx": 7, "speaker_id": "reader", "text": "And what should I do when a book moves me?", "pace": 1.0, "pause_after_ms": 380 },
+    { "idx": 8, "speaker_id": "teacher", "text": "Close it for a moment. Look up. If the room seems a little different, the book has done its work.", "pace": 0.96, "pause_after_ms": 460 },
+    { "idx": 9, "speaker_id": "narrator", "text": "So reading becomes a quiet conversation across time. We bring our small lives to the page, and the page returns them to us widened.", "pace": 0.94, "pause_after_ms": 500 }
+  ],
+  "recall_questions": [
+    { "position": 0, "question": "How does the teacher answer the reader's worry about forgetting facts?", "key_points": ["A book does not ask to be memorized.", "It asks to be lived with until it changes how you notice the world.", "Some books speak to vanity and others to need; read the second kind slowly."] },
+    { "position": 1, "question": "What does the essay say a library is, and how should a reader respond when a book moves them?", "key_points": ["A library is a room full of questions that have learned patience, not a warehouse of answers.", "The reader should close the book for a moment and look up.", "If the room seems a little different, the book has done its work."] }
+  ]
+}

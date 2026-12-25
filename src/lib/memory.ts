@@ -1,3 +1,5 @@
+import type { LanguageCode } from "./schema";
+
 const POSITION_PREFIX = "kissa:position:";
 const CARDS_KEY = "kissa:cards";
 const MY_CHAPTERS_KEY = "kissa:my-chapters";
@@ -13,7 +15,7 @@ export interface MemoryCardData {
 export interface MyChapterEntry {
   storyId: string;
   title: string;
-  language: "hi-IN" | "en-IN";
+  language: LanguageCode;
   segmentCount: number;
   characterNames: string[];
   createdAt: string;

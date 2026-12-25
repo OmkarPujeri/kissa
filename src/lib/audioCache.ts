@@ -1,14 +1,14 @@
 import { createHash } from "node:crypto";
 import { AUDIO_BUCKET, getSupabaseAdmin } from "./db";
 import { synthesizeSpeech } from "./sarvam/tts";
-import type { LanguageCode } from "./schema";
+import type { SarvamLanguageCode } from "./schema";
 
 export const DEFAULT_TTS_MODEL = "bulbul:v4-flash";
 
 export interface AudioCacheKeyInput {
   model?: string;
   speaker: string;
-  languageCode: LanguageCode;
+  languageCode: SarvamLanguageCode;
   pace: number;
   text: string;
 }

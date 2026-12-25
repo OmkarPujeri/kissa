@@ -20,7 +20,7 @@ const IngestRequestSchema = z.object({
     .min(120, "Paste at least 120 characters so there is enough story to voice.")
     .max(4000, "Please keep chapters under 4,000 characters."),
   title: z.string().trim().max(100).optional(),
-  language: z.enum(["auto", "hi-IN", "en-IN"]).default("auto"),
+  language: z.enum(["auto", "en-IN", "hi-IN", "mr-IN", "hinglish"]).default("en-IN"),
 });
 
 const GeneratedScriptSchema = z.object({
@@ -217,7 +217,7 @@ export async function POST(req: Request) {
           id,
           name: ch.name.replaceAll("—", ", "),
           persona: ch.persona.replaceAll("—", ", "),
-          archetype: id === "narrator" ? (finalLang === "hi-IN" ? "narrator_hi" : "narrator_en") : ch.archetype,
+          archetype: id === "narrator" ? (finalLang === "en-IN" ? "narrator_en" : "narrator_hi") : ch.archetype,
           color,
         });
       }
@@ -227,7 +227,7 @@ export async function POST(req: Request) {
           id: "narrator",
           name: "Narrator",
           persona: "clear, warm storyteller",
-          archetype: finalLang === "hi-IN" ? "narrator_hi" : "narrator_en",
+          archetype: finalLang === "en-IN" ? "narrator_en" : "narrator_hi",
           color: "ink",
         });
       }

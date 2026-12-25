@@ -1,0 +1,29 @@
+{
+  "slug": "pride-and-prejudice",
+  "title": "Pride and Prejudice",
+  "language": "en-IN",
+  "characters": [
+    { "id": "narrator", "name": "Narrator", "persona": "witty, polished Regency narrator", "archetype": "narrator_en", "color": "ink" },
+    { "id": "mrs-bennet", "name": "Mrs. Bennet", "persona": "excitable mother with one aim on her mind", "archetype": "calm_female", "color": "lion" },
+    { "id": "mr-bennet", "name": "Mr. Bennet", "persona": "dry, amused, quietly fond father", "archetype": "warm_male", "color": "rabbit" },
+    { "id": "lizzy", "name": "Elizabeth Bennet", "persona": "quick, playful and clear-eyed daughter", "archetype": "bright_female", "color": "plum" }
+  ],
+  "segments": [
+    { "idx": 0, "speaker_id": "narrator", "text": "It is a truth universally acknowledged, that a single man in possession of a good fortune must be in want of a wife. However little known the feelings of such a man may be, this truth is well fixed in the minds of neighbouring families.", "pace": 0.98, "pause_after_ms": 440 },
+    { "idx": 1, "speaker_id": "mrs-bennet", "text": "My dear Mr. Bennet, have you heard that Netherfield Park is let at last?", "pace": 1.06, "pause_after_ms": 380 },
+    { "idx": 2, "speaker_id": "mr-bennet", "text": "I have not heard of it. Who has taken it?", "pace": 0.94, "pause_after_ms": 380 },
+    { "idx": 3, "speaker_id": "mrs-bennet", "text": "A young man of large fortune from the north of England. His name is Mr. Bingley, and he is coming with a party for the summer.", "pace": 1.06, "pause_after_ms": 380 },
+    { "idx": 4, "speaker_id": "mr-bennet", "text": "Is he married or single?", "pace": 0.94, "pause_after_ms": 360 },
+    { "idx": 5, "speaker_id": "mrs-bennet", "text": "Oh, single, my dear, to be sure! A single man of large fortune. What a fine thing for our girls!", "pace": 1.08, "pause_after_ms": 380 },
+    { "idx": 6, "speaker_id": "mr-bennet", "text": "How so? How can it affect them?", "pace": 0.94, "pause_after_ms": 360 },
+    { "idx": 7, "speaker_id": "mrs-bennet", "text": "My dear, you must know I am thinking of his marrying one of them.", "pace": 1.04, "pause_after_ms": 380 },
+    { "idx": 8, "speaker_id": "mr-bennet", "text": "Is that his design in settling here?", "pace": 0.94, "pause_after_ms": 360 },
+    { "idx": 9, "speaker_id": "mrs-bennet", "text": "Design? Nonsense. But you must go and visit him as soon as he comes.", "pace": 1.06, "pause_after_ms": 400 },
+    { "idx": 10, "speaker_id": "lizzy", "text": "Papa, do not tease Mama. She will not rest until one of us has met Mr. Bingley.", "pace": 1.02, "pause_after_ms": 400 },
+    { "idx": 11, "speaker_id": "narrator", "text": "Mr. Bennet smiled quietly and said he would consider the matter. Mrs. Bennet began at once to plan the dinner that would introduce their daughters.", "pace": 0.98, "pause_after_ms": 480 }
+  ],
+  "recall_questions": [
+    { "position": 0, "question": "What news did Mrs. Bennet bring to Mr. Bennet?", "key_points": ["Netherfield Park had been let at last.", "The new tenant was a single young man of large fortune named Mr. Bingley.", "He was coming with a party for the summer."] },
+    { "position": 1, "question": "How did Mr. Bennet and Elizabeth respond to Mrs. Bennet's plans?", "key_points": ["Mr. Bennet teased his wife with dry questions.", "He said he would consider visiting Mr. Bingley.", "Elizabeth asked her father not to tease her mother."] }
+  ]
+}

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { CardsShelfClient } from "@/components/CardsShelfClient";
+import { KissaMark } from "@/components/KissaMark";
 import { SiteHeader } from "@/components/SiteHeader";
 
 export const metadata: Metadata = {
@@ -29,8 +30,11 @@ export default function CardsPage() {
       </main>
 
       <footer className="border-t border-border bg-paper/80">
-        <div className="mx-auto flex w-full max-w-6xl flex-col items-start justify-between gap-3 px-5 py-8 text-sm text-muted sm:flex-row sm:items-center sm:px-8">
-          <span className="font-story text-[22px] leading-none text-ink">kissa</span>
+        <div className="mx-auto flex w-full max-w-6xl flex-col items-start justify-between gap-3 px-4 py-8 text-sm text-muted sm:flex-row sm:items-center sm:px-8">
+          <div className="flex items-center gap-2.5">
+            <KissaMark size={24} />
+            <span className="font-story text-[22px] leading-none text-ink">kissa</span>
+          </div>
           <p className="text-xs">Saved locally in your browser for quick chapter review.</p>
         </div>
       </footer>

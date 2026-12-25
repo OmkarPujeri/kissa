@@ -562,41 +562,13 @@ export function StoryReader({ story, author, coverImage, editionLabel }: StoryRe
             </p>
           </div>
 
-          {/* Right: Uncluttered toolbar with Apple Translate menu + ONLY the active speaker pill */}
-          <div className="flex shrink-0 items-center gap-2">
+          {/* Right: Uncluttered toolbar with Apple Translate menu */}
+          <div className="flex shrink-0 items-center">
             <LanguageMenu
               activeLanguage={activeLanguage}
               translatingLang={translatingLang}
               onSelectLanguage={(code) => void handleSwitchLanguage(code)}
             />
-
-            {currentSpeaker ? (
-              <span
-                title={`Currently speaking: ${currentSpeaker.name}`}
-                aria-label={`Currently speaking: ${currentSpeaker.name}`}
-                className="inline-flex h-9 items-center gap-2 rounded-full border border-accent/55 bg-accent-soft pl-1.5 pr-3 text-xs font-medium text-ink"
-              >
-                <span
-                  aria-hidden="true"
-                  className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold"
-                  style={{
-                    backgroundColor: currentSpeaker.avatarBg,
-                    color: currentSpeaker.avatarText,
-                  }}
-                >
-                  {currentSpeaker.name.slice(0, 1)}
-                </span>
-                <span className="hidden max-w-[110px] truncate sm:inline">
-                  {currentSpeaker.name}
-                </span>
-                {queue.status === "playing" ? (
-                  <span
-                    aria-hidden="true"
-                    className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent"
-                  />
-                ) : null}
-              </span>
-            ) : null}
           </div>
         </div>
       </header>

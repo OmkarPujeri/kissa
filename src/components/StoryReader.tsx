@@ -52,7 +52,6 @@ export function StoryReader({ story }: StoryReaderProps) {
     });
   }, [story.characters]);
 
-  // Askable character chips prefer non-narrator cast members first (fallback to all).
   const askableCharacters = useMemo(() => {
     const nonNarrator = characterOptions.filter((c) => c.id !== "narrator");
     return nonNarrator.length > 0 ? nonNarrator : characterOptions;
@@ -62,7 +61,6 @@ export function StoryReader({ story }: StoryReaderProps) {
     return new Map(characterOptions.map((c) => [c.id, c]));
   }, [characterOptions]);
 
-  // Pick the most recent non-narrator speaker up to currentIndex as the default character to ask.
   const inferredCharacterId = useMemo(() => {
     for (let i = queue.currentIndex; i >= 0; i--) {
       const sid = story.segments[i]?.speakerId;
@@ -84,7 +82,6 @@ export function StoryReader({ story }: StoryReaderProps) {
 
   const replyAudioRef = useRef<HTMLAudioElement | null>(null);
   const replyAudioSrcRef = useRef<string | null>(null);
-  const holdingMRef = useRef(false);
   const askTokenRef = useRef(0);
 
   const ensureReplyAudio = useCallback(() => {
@@ -108,7 +105,7 @@ export function StoryReader({ story }: StoryReaderProps) {
     audio.src = fillerUrl;
     audio.currentTime = 0;
     void audio.play().catch(() => {
-      // autoplay block ignored safely
+      // autoplay blocked safely ignored
     });
   }, [ensureReplyAudio, story.language]);
 
@@ -161,7 +158,7 @@ export function StoryReader({ story }: StoryReaderProps) {
           audio.src = src;
           audio.currentTime = 0;
           void audio.play().catch(() => {
-            // user can press Replay reply
+            // user can tap Replay reply
           });
         }
       } catch {
@@ -174,58 +171,68 @@ export function StoryReader({ story }: StoryReaderProps) {
     [ensureReplyAudio, playFiller, queue.currentIndex, selectedCharacterId, stopReplyAudio, story.id],
   );
 
-  const handleMicPressStart = useCallback(async () => {
-    if (askPhase === "thinking" || recorder.isRecording) return;
-    if (!sheetOpen) {
-      setWasPlayingBeforeAsk(queue.status === "playing" || queue.status === "loading");
-    }
-    pause();
-    stopReplyAudio();
-    setSheetOpen(true);
-    setAskError(null);
-    setAnswer("");
-    setQuestion("");
-    setAskPhase("listening");
-
-    // Unlock reply audio element on user gesture for iPhone Safari.
-    ensureReplyAudio();
-
-    const started = await recorder.start();
-    if (!started) {
-      setAskPhase("idle");
-    }
-  }, [askPhase, ensureReplyAudio, pause, queue.status, recorder, sheetOpen, stopReplyAudio]);
-
-  const handleMicPressEnd = useCallback(async () => {
-    if (!recorder.isRecording) return;
-    const blob = await recorder.stop();
-    if (!blob || blob.size === 0) {
-      setAskPhase("idle");
-      return;
-    }
-    void submitAsk({ audio: blob });
-  }, [recorder, submitAsk]);
-
-  // If the 25-second countdown expires naturally while recording, auto-send.
-  const prevRecordingRef = useRef(false);
-  useEffect(() => {
-    if (prevRecordingRef.current && !recorder.isRecording && recorder.secondsLeft === 0 && askPhase === "listening") {
-      void handleMicPressEnd();
-    }
-    prevRecordingRef.current = recorder.isRecording;
-  }, [askPhase, handleMicPressEnd, recorder.isRecording, recorder.secondsLeft]);
-
-  const handleOpenType = useCallback(() => {
+  // Opens AskSheet without auto-starting the microphone.
+  const handleOpenAsk = useCallback(() => {
     if (!sheetOpen) {
       setWasPlayingBeforeAsk(queue.status === "playing" || queue.status === "loading");
     }
     pause();
     stopReplyAudio();
     recorder.cancel();
-    setSheetOpen(true);
+    recorder.clearError();
     setAskError(null);
+    setAnswer("");
+    setQuestion("");
     setAskPhase("idle");
-  }, [pause, queue.status, recorder, sheetOpen, stopReplyAudio]);
+    setSheetOpen(true);
+    ensureReplyAudio();
+  }, [ensureReplyAudio, pause, queue.status, recorder, sheetOpen, stopReplyAudio]);
+
+  const handleStartRecording = useCallback(async () => {
+    if (askPhase === "starting" || askPhase === "recording" || askPhase === "thinking") return;
+    stopReplyAudio();
+    recorder.clearError();
+    setAskError(null);
+    setAskPhase("starting");
+    ensureReplyAudio();
+
+    const started = await recorder.start();
+    if (started) {
+      setAskPhase("recording");
+    } else {
+      setAskPhase("idle");
+    }
+  }, [askPhase, ensureReplyAudio, recorder, stopReplyAudio]);
+
+  const handleStopAndSendRecording = useCallback(async () => {
+    const blob = await recorder.stop();
+    if (!blob || blob.size === 0) {
+      setAskPhase("error");
+      setAskError("No audio was captured. Speak clearly after tapping Start speaking, or type your question.");
+      return;
+    }
+    void submitAsk({ audio: blob });
+  }, [recorder, submitAsk]);
+
+  const handleCancelRecording = useCallback(() => {
+    recorder.cancel();
+    recorder.clearError();
+    setAskPhase("idle");
+  }, [recorder]);
+
+  // Auto-send when the 25-second countdown naturally hits zero.
+  const prevRecordingRef = useRef(false);
+  useEffect(() => {
+    if (
+      prevRecordingRef.current &&
+      !recorder.isRecording &&
+      recorder.secondsLeft === 0 &&
+      askPhase === "recording"
+    ) {
+      void handleStopAndSendRecording();
+    }
+    prevRecordingRef.current = recorder.isRecording;
+  }, [askPhase, handleStopAndSendRecording, recorder.isRecording, recorder.secondsLeft]);
 
   const handleCloseSheet = useCallback(() => {
     askTokenRef.current++;
@@ -236,7 +243,6 @@ export function StoryReader({ story }: StoryReaderProps) {
     setAskError(null);
     if (wasPlayingBeforeAsk) {
       setWasPlayingBeforeAsk(false);
-      // Resume at the start of the interrupted line (per DESIGN.md).
       seekTo(queue.currentIndex);
     }
   }, [queue.currentIndex, recorder, seekTo, stopReplyAudio, wasPlayingBeforeAsk]);
@@ -253,13 +259,14 @@ export function StoryReader({ story }: StoryReaderProps) {
 
   const handleAskAgain = useCallback(() => {
     stopReplyAudio();
+    recorder.clearError();
     setAskError(null);
     setAnswer("");
     setQuestion("");
     setAskPhase("idle");
-  }, [stopReplyAudio]);
+  }, [recorder, stopReplyAudio]);
 
-  // Keyboard shortcuts: Space (play/pause), hold M (talk).
+  // Keyboard shortcuts: Space (play/pause), M (open Ask sheet).
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -269,25 +276,14 @@ export function StoryReader({ story }: StoryReaderProps) {
       if (e.code === "Space" && !sheetOpen) {
         e.preventDefault();
         togglePlay();
-      } else if (e.code === "KeyM" && !e.repeat && !holdingMRef.current) {
+      } else if (e.code === "KeyM" && !e.repeat && !sheetOpen) {
         e.preventDefault();
-        holdingMRef.current = true;
-        void handleMicPressStart();
-      }
-    };
-    const onKeyUp = (e: KeyboardEvent) => {
-      if (e.code === "KeyM" && holdingMRef.current) {
-        holdingMRef.current = false;
-        void handleMicPressEnd();
+        handleOpenAsk();
       }
     };
     window.addEventListener("keydown", onKeyDown);
-    window.addEventListener("keyup", onKeyUp);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("keyup", onKeyUp);
-    };
-  }, [handleMicPressEnd, handleMicPressStart, sheetOpen, togglePlay]);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [handleOpenAsk, sheetOpen, togglePlay]);
 
   useEffect(() => {
     const audioElRef = replyAudioRef;
@@ -365,32 +361,31 @@ export function StoryReader({ story }: StoryReaderProps) {
         hasSavedResume={queue.hasSavedResume}
         characters={askableCharacters}
         selectedCharacterId={selectedCharacterId}
-        isRecording={recorder.isRecording}
-        secondsLeft={recorder.secondsLeft}
-        micDenied={recorder.micDenied}
-        micError={recorder.micError}
         askBusy={askPhase === "thinking"}
         onSelectCharacter={(id) => setManualCharacterId(id)}
         onTogglePlay={queue.togglePlay}
         onPrev={() => queue.seekTo(queue.currentIndex - 1)}
         onNext={() => queue.seekTo(queue.currentIndex + 1)}
-        onMicPressStart={() => void handleMicPressStart()}
-        onMicPressEnd={() => void handleMicPressEnd()}
-        onOpenType={handleOpenType}
+        onOpenAsk={handleOpenAsk}
       />
 
       <AskSheet
         open={sheetOpen}
         phase={askPhase}
         secondsLeft={recorder.secondsLeft}
+        currentLineNumber={queue.currentIndex + 1}
         characters={askableCharacters}
         selectedCharacterId={selectedCharacterId}
         question={question}
         answer={answer}
         error={askError}
         micDenied={recorder.micDenied}
+        micError={recorder.micError}
         contextMaxIdx={contextMaxIdx}
         onSelectCharacter={(id) => setManualCharacterId(id)}
+        onStartRecording={() => void handleStartRecording()}
+        onStopAndSendRecording={() => void handleStopAndSendRecording()}
+        onCancelRecording={handleCancelRecording}
         onSubmitText={(text) => void submitAsk({ text })}
         onReplayReply={handleReplayReply}
         onAskAgain={handleAskAgain}

@@ -17,18 +17,12 @@ interface PlayerDockProps {
   hasSavedResume: boolean;
   characters: DockCharacterChip[];
   selectedCharacterId: string;
-  isRecording: boolean;
-  secondsLeft: number;
-  micDenied: boolean;
-  micError: string | null;
   askBusy: boolean;
   onSelectCharacter: (id: string) => void;
   onTogglePlay: () => void;
   onPrev: () => void;
   onNext: () => void;
-  onMicPressStart: () => void;
-  onMicPressEnd: () => void;
-  onOpenType: () => void;
+  onOpenAsk: () => void;
 }
 
 export function PlayerDock({
@@ -39,23 +33,17 @@ export function PlayerDock({
   hasSavedResume,
   characters,
   selectedCharacterId,
-  isRecording,
-  secondsLeft,
-  micDenied,
-  micError,
   askBusy,
   onSelectCharacter,
   onTogglePlay,
   onPrev,
   onNext,
-  onMicPressStart,
-  onMicPressEnd,
-  onOpenType,
+  onOpenAsk,
 }: PlayerDockProps) {
   const isBusy = status === "playing" || status === "loading";
   const progressPct = totalSegments > 0 ? ((currentIndex + 1) / totalSegments) * 100 : 0;
 
-  const alertMsg = error ?? micError;
+  const activeChar = characters.find((c) => c.id === selectedCharacterId) ?? characters[0];
 
   const lineStatus =
     status === "loading"
@@ -64,7 +52,7 @@ export function PlayerDock({
         ? "Finished"
         : hasSavedResume
           ? `Resume · ${currentIndex + 1}/${totalSegments}`
-          : `${currentIndex + 1} / ${totalSegments}`;
+          : `Line ${currentIndex + 1} of ${totalSegments}`;
 
   return (
     <div
@@ -79,53 +67,51 @@ export function PlayerDock({
       </div>
 
       <div className="max-w-[66ch] mx-auto px-4 sm:px-6 pt-2.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] flex flex-col gap-2">
-        {alertMsg ? (
+        {error ? (
           <p role="alert" aria-live="polite" className="text-xs sm:text-sm text-danger font-medium">
-            {alertMsg}
+            {error}
           </p>
         ) : null}
 
-        {/* Small character selector chips above the mic */}
-        {characters.length > 0 ? (
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-              <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-muted mr-0.5 shrink-0">
-                Ask
-              </span>
-              {characters.map((c) => {
-                const selected = c.id === selectedCharacterId;
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => onSelectCharacter(c.id)}
-                    aria-pressed={selected}
-                    className={[
-                      "inline-flex items-center gap-1.5 rounded-full px-2.5 h-7 text-xs font-medium border transition-colors cursor-pointer shrink-0",
-                      selected
-                        ? "bg-paper-elevated border-border-strong text-ink"
-                        : "bg-transparent border-border text-muted hover:text-ink",
-                    ].join(" ")}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="w-1.5 h-1.5 rounded-full"
-                      style={{ backgroundColor: c.colorVar }}
-                    />
-                    {c.name}
-                  </button>
-                );
-              })}
-            </div>
-
-            <span className="text-xs text-muted tabular-nums shrink-0">
-              {lineStatus}
+        {/* Character chips + line count */}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 overflow-x-auto">
+            <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-muted mr-0.5 shrink-0">
+              Ask
             </span>
+            {characters.map((c) => {
+              const selected = c.id === selectedCharacterId;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => onSelectCharacter(c.id)}
+                  aria-pressed={selected}
+                  className={[
+                    "inline-flex items-center gap-1.5 rounded-full px-2.5 h-7 text-xs font-medium border transition-colors cursor-pointer shrink-0",
+                    selected
+                      ? "bg-paper-elevated border-border-strong text-ink"
+                      : "bg-transparent border-border text-muted hover:text-ink",
+                  ].join(" ")}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="w-1.5 h-1.5 rounded-full"
+                    style={{ backgroundColor: c.colorVar }}
+                  />
+                  {c.name}
+                </button>
+              );
+            })}
           </div>
-        ) : null}
 
-        {/* Controls row */}
-        <div className="flex items-center justify-between gap-2 sm:gap-3">
+          <span className="text-xs text-muted tabular-nums shrink-0">
+            {lineStatus}
+          </span>
+        </div>
+
+        {/* Transport + Ask button */}
+        <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
@@ -172,35 +158,12 @@ export function PlayerDock({
             </button>
           </div>
 
-          <div className="flex items-center gap-2 flex-1 justify-end min-w-0">
-            <div className="flex-1 max-w-[210px]">
-              <MicButton
-                isRecording={isRecording}
-                secondsLeft={secondsLeft}
-                disabled={askBusy}
-                micDenied={micDenied}
-                onPressStart={onMicPressStart}
-                onPressEnd={onMicPressEnd}
-                onOpenType={onOpenType}
-              />
-            </div>
-
-            <button
-              type="button"
-              onClick={onOpenType}
-              aria-label="Type a question instead"
-              title="Type a question"
-              className="w-11 h-11 rounded-full border border-border bg-paper flex items-center justify-center text-muted hover:text-ink hover:bg-paper-elevated transition-colors cursor-pointer shrink-0"
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <rect x="2" y="5" width="20" height="14" rx="2" />
-                <line x1="6" y1="9" x2="6.01" y2="9" />
-                <line x1="10" y1="9" x2="10.01" y2="9" />
-                <line x1="14" y1="9" x2="14.01" y2="9" />
-                <line x1="18" y1="9" x2="18.01" y2="9" />
-                <line x1="7" y1="15" x2="17" y2="15" />
-              </svg>
-            </button>
+          <div className="flex-1 max-w-[240px]">
+            <MicButton
+              characterName={activeChar?.name ?? "character"}
+              disabled={askBusy}
+              onOpenAsk={onOpenAsk}
+            />
           </div>
         </div>
       </div>

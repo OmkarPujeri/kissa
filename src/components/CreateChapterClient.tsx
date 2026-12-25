@@ -10,6 +10,7 @@ import {
   StepHeading,
   type SourceMode,
 } from "@/components/CreateWizardParts";
+import { ProWaitlistCard } from "@/components/ProWaitlistCard";
 import { languageLabel } from "@/lib/languages";
 import {
   loadMyChapters,
@@ -504,6 +505,8 @@ export function CreateChapterClient() {
             </ul>
           )}
         </section>
+
+        <ProWaitlistCard source="create" />
       </aside>
     </div>
   );

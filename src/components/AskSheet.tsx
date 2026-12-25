@@ -17,6 +17,7 @@ interface AskSheetProps {
   phase: AskPhase;
   secondsLeft: number;
   currentLineNumber: number;
+  totalLines: number;
   characters: AskCharacterOption[];
   selectedCharacterId: string;
   question: string;
@@ -25,6 +26,7 @@ interface AskSheetProps {
   micDenied: boolean;
   micError: string | null;
   contextMaxIdx: number | null;
+  focusTrigger?: number;
   onSelectCharacter: (id: string) => void;
   onStartRecording: () => void;
   onStopAndSendRecording: () => void;
@@ -38,6 +40,7 @@ export function AskSheet({
   phase,
   secondsLeft,
   currentLineNumber,
+  totalLines,
   characters,
   selectedCharacterId,
   question,
@@ -46,6 +49,7 @@ export function AskSheet({
   micDenied,
   micError,
   contextMaxIdx,
+  focusTrigger = 0,
   onSelectCharacter,
   onStartRecording,
   onStopAndSendRecording,
@@ -66,6 +70,12 @@ export function AskSheet({
     if (micDenied && phase === "idle") inputRef.current?.focus();
   }, [micDenied, phase]);
 
+  useEffect(() => {
+    if (focusTrigger > 0) {
+      inputRef.current?.focus();
+    }
+  }, [focusTrigger]);
+
   if (!active) return null;
 
   const handleSubmit = (e: FormEvent) => {
@@ -77,8 +87,13 @@ export function AskSheet({
   };
 
   const shownLineCap = contextMaxIdx !== null ? contextMaxIdx + 1 : currentLineNumber;
-  const currentRangeLabel = currentLineNumber === 1 ? "line 1" : `lines 1 to ${currentLineNumber}`;
-  const shownRangeLabel = shownLineCap === 1 ? "Line 1 only" : `Lines 1 to ${shownLineCap} only`;
+  const safeTotal = Math.max(1, totalLines);
+  const clampedLine = Math.min(safeTotal, Math.max(1, currentLineNumber));
+  const hiddenAhead = Math.max(0, safeTotal - clampedLine);
+  const unlockedPct = Math.min(100, Math.max(6, Math.round((clampedLine / safeTotal) * 100)));
+  const currentRangeLabel = clampedLine === 1 ? "line 1" : `lines 1–${clampedLine}`;
+  const shownRangeLabel =
+    shownLineCap === 1 ? "Server lock: line 1" : `Server lock: lines 1–${shownLineCap}`;
 
   return (
     <div className="flex flex-col">
@@ -86,12 +101,28 @@ export function AskSheet({
         <h2 id={titleId} className="font-story text-[26px] leading-none text-ink">
           Ask {active.name}
         </h2>
-        <p className="mt-2 inline-flex items-start gap-1.5 rounded-sm border border-teal/25 bg-teal/5 px-2 py-1 font-mono text-[10px] uppercase leading-relaxed tracking-[0.05em] text-teal">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="mt-0.5 shrink-0">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
-          </svg>
-          Spoiler-Free: Knows only up to your current paragraph
-        </p>
+        <div className="mt-2.5 space-y-1.5 rounded-lg border border-teal/25 bg-teal/5 px-3 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.06em] text-teal">
+            <span className="inline-flex items-center gap-1.5 font-semibold">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+              </svg>
+              Spoiler lock · {currentRangeLabel} of {safeTotal}
+            </span>
+            <span className="text-muted tabular-nums">
+              {hiddenAhead > 0 ? `${hiddenAhead} ${hiddenAhead === 1 ? "line" : "lines"} hidden` : "End of chapter"}
+            </span>
+          </div>
+          <div
+            className="h-1.5 w-full overflow-hidden rounded-full bg-paper-elevated"
+            aria-hidden="true"
+          >
+            <div
+              className="h-full rounded-full bg-teal transition-all duration-300"
+              style={{ width: `${unlockedPct}%` }}
+            />
+          </div>
+        </div>
       </div>
 
       <div className="space-y-4 p-4 sm:p-5">

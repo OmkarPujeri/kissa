@@ -42,12 +42,11 @@ export const metadata: Metadata = {
     "Create full-cast audiobooks in English, Hindi, Hinglish, and Marathi. Listen with every character in their own voice, and pause anytime to talk to the story without spoilers.",
   icons: {
     icon: [
-      { url: "/kissa-mark.svg?v=2", type: "image/svg+xml" },
-      { url: "/kissa-mark.png?v=2", type: "image/png", sizes: "512x512" },
-      { url: "/favicon.ico?v=2", sizes: "any" },
+      { url: "/kissa-mark.png?v=4", type: "image/png", sizes: "512x512" },
+      { url: "/favicon.ico?v=4", sizes: "any" },
     ],
-    shortcut: "/kissa-mark.png?v=2",
-    apple: "/kissa-mark.png?v=2",
+    shortcut: "/kissa-mark.png?v=4",
+    apple: "/kissa-mark.png?v=4",
   },
 };
 

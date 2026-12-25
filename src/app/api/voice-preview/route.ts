@@ -2,7 +2,11 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getOrCreateCachedAudio } from "@/lib/audioCache";
 import { toSarvamLanguageCode } from "@/lib/languages";
-import { checkAndIncrementUsage, isLiveFeaturesEnabled } from "@/lib/rateLimit";
+import {
+  checkAndIncrementUsage,
+  globalBreakerMessage,
+  isLiveFeaturesEnabled,
+} from "@/lib/rateLimit";
 import { SarvamError } from "@/lib/sarvam/client";
 import { LanguageCodeSchema } from "@/lib/schema";
 import { isAllowedVoice } from "@/lib/voices";
@@ -45,8 +49,13 @@ export async function POST(req: Request) {
   const limit = await checkAndIncrementUsage(req, "preview");
   if (!limit.allowed) {
     return NextResponse.json(
-      { error: `Daily limit of ${limit.limit} voice previews reached. Try again tomorrow.` },
-      { status: 429 },
+      {
+        error:
+          limit.scope === "global"
+            ? globalBreakerMessage("Live voice previews")
+            : `Daily limit of ${limit.limit} voice previews reached. Try again tomorrow.`,
+      },
+      { status: limit.scope === "global" ? 503 : 429 },
     );
   }
 

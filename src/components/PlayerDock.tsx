@@ -1,6 +1,5 @@
 "use client";
 
-import { MicButton } from "@/components/MicButton";
 import type { PlayerStatus } from "@/hooks/useAudioQueue";
 
 const SPEEDS = [0.8, 1, 1.25, 1.5];
@@ -12,14 +11,11 @@ interface PlayerDockProps {
   error: string | null;
   hasSavedResume: boolean;
   currentSpeakerName: string;
-  askCharacterName: string;
   playbackRate: number;
   onChangePlaybackRate: (rate: number) => void;
-  askBusy: boolean;
   onTogglePlay: () => void;
   onPrev: () => void;
   onNext: () => void;
-  onOpenAsk: () => void;
 }
 
 export function PlayerDock({
@@ -29,14 +25,11 @@ export function PlayerDock({
   error,
   hasSavedResume,
   currentSpeakerName,
-  askCharacterName,
   playbackRate,
   onChangePlaybackRate,
-  askBusy,
   onTogglePlay,
   onPrev,
   onNext,
-  onOpenAsk,
 }: PlayerDockProps) {
   const isPlaying = status === "playing" || status === "loading";
   const progressPct = totalSegments > 0 ? ((currentIndex + 1) / totalSegments) * 100 : 0;
@@ -146,15 +139,6 @@ export function PlayerDock({
               );
             })}
           </div>
-
-          <MicButton
-            characterName={askCharacterName}
-            disabled={askBusy}
-            onOpenAsk={onOpenAsk}
-            label={`Ask ${askCharacterName}`}
-            fullWidth={false}
-            className="h-10 min-h-[40px] w-full shrink-0 rounded-full px-4 sm:w-auto"
-          />
         </div>
       </div>
     </div>

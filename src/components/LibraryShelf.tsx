@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { BookCard, type LibraryBook } from "@/components/BookCard";
-import { CATEGORY_ORDER, LIBRARY_FILTERS, type LibraryFilter } from "@/lib/catalog";
+import { LIBRARY_FILTERS, type LibraryFilter } from "@/lib/catalog";
 
 export function LibraryShelf({ books }: { books: LibraryBook[] }) {
   const [filter, setFilter] = useState<LibraryFilter>("All");
@@ -20,8 +20,6 @@ export function LibraryShelf({ books }: { books: LibraryBook[] }) {
       );
     });
   }, [books, filter, query]);
-
-  const categories = filter === "All" ? CATEGORY_ORDER : [filter];
 
   return (
     <div className="space-y-8">
@@ -88,40 +86,11 @@ export function LibraryShelf({ books }: { books: LibraryBook[] }) {
             Try clearing your search or upload your own chapter in Create Audiobook.
           </p>
         </div>
-      ) : query.trim() ? (
-        <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+      ) : (
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 md:grid-cols-4 lg:grid-cols-5">
           {filteredBooks.map((book) => (
             <BookCard key={book.id} book={book} />
           ))}
-        </div>
-      ) : (
-        <div className="space-y-9">
-          {categories.map((category) => {
-            const shelf = filteredBooks.filter((b) => b.category === category);
-            if (shelf.length === 0) return null;
-            return (
-              <section key={category} aria-labelledby={`shelf-${category}`}>
-                <div className="mb-4 flex items-baseline justify-between gap-4 border-b border-border pb-2.5">
-                  <h3
-                    id={`shelf-${category}`}
-                    className="font-story text-[24px] leading-none text-ink sm:text-[26px]"
-                  >
-                    {category}
-                  </h3>
-                  <span className="mono-label text-muted">
-                    {String(shelf.length).padStart(2, "0")}{" "}
-                    {shelf.length === 1 ? "title" : "titles"}
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 md:grid-cols-4 lg:grid-cols-5">
-                  {shelf.map((book) => (
-                    <BookCard key={book.id} book={book} />
-                  ))}
-                </div>
-              </section>
-            );
-          })}
         </div>
       )}
     </div>

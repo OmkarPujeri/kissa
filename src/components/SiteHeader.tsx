@@ -37,17 +37,6 @@ function InteractIcon() {
   );
 }
 
-function CardsIcon() {
-  return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect width="14" height="18" x="5" y="3" rx="2" />
-      <path d="M9 8h6" />
-      <path d="M9 12h6" />
-      <path d="M9 16h4" />
-    </svg>
-  );
-}
-
 export function SiteHeader({ active }: SiteHeaderProps) {
   const pathname = usePathname();
 
@@ -70,13 +59,13 @@ export function SiteHeader({ active }: SiteHeaderProps) {
     ].join(" ");
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-paper/85 backdrop-blur-md">
-      <div className="mx-auto grid h-16 w-full max-w-6xl grid-cols-[auto_1fr_auto] items-center gap-4 px-4 sm:px-8">
-        {/* Left: Brand icon + name, always returns cleanly to Home hero top */}
+    <header className="sticky top-0 z-30 border-b border-border bg-paper/85 backdrop-blur-xl">
+      <div className="mx-auto grid h-16 w-full max-w-6xl grid-cols-[1fr_auto] items-center gap-4 px-4 sm:px-8 md:grid-cols-[1fr_auto_1fr]">
+        {/* Left: Brand icon + name, flush left */}
         <Link
           href="/"
           onClick={handleLogoClick}
-          className="inline-flex min-h-[44px] shrink-0 items-center gap-2.5 pr-2 transition-opacity hover:opacity-90"
+          className="inline-flex min-h-[44px] shrink-0 items-center gap-2.5 justify-self-start transition-opacity hover:opacity-90"
         >
           <KissaMark size={30} />
           <span className="font-story text-[25px] leading-none tracking-[-0.02em] text-ink">
@@ -84,10 +73,10 @@ export function SiteHeader({ active }: SiteHeaderProps) {
           </span>
         </Link>
 
-        {/* Center: Dedicated page navigation, ordered cleanly left-to-right */}
+        {/* Center: Mathematically centered page navigation */}
         <nav
           aria-label="Primary"
-          className="hidden items-center justify-center gap-1.5 md:flex"
+          className="hidden items-center justify-center gap-1 justify-self-center rounded-full border border-border bg-surface/65 p-1 md:flex"
         >
           <Link
             href="/listen"
@@ -105,18 +94,10 @@ export function SiteHeader({ active }: SiteHeaderProps) {
             <InteractIcon />
             <span>Interact</span>
           </Link>
-          <Link
-            href="/cards"
-            aria-current={active === "cards" ? "page" : undefined}
-            className={navItemClass(active === "cards")}
-          >
-            <CardsIcon />
-            <span>Memory Cards</span>
-          </Link>
         </nav>
 
-        {/* Right: Primary MVP action (Create Audiobook) */}
-        <div className="flex shrink-0 items-center justify-end gap-2">
+        {/* Right: Primary MVP action, flush right */}
+        <div className="flex shrink-0 items-center justify-end gap-2 justify-self-end">
           <Link
             href="/listen"
             className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border-strong px-3 text-xs font-medium text-ink transition-colors hover:border-ink/40 hover:bg-white/5 md:hidden"

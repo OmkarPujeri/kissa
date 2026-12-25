@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 export interface MemoryCardData {
   storyId: string;
   storyTitle: string;
@@ -124,7 +126,13 @@ export function MemoryCard({ card, compact = false, onClose }: MemoryCardProps) 
         )}
 
         {onClose ? (
-          <div className="flex justify-end pt-1">
+          <div className="flex items-center justify-between gap-3 pt-1">
+            <Link
+              href="/cards"
+              className="text-xs font-medium text-muted transition-colors hover:text-accent"
+            >
+              View all saved cards →
+            </Link>
             <button
               type="button"
               onClick={onClose}

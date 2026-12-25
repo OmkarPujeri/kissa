@@ -2,7 +2,11 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSupabaseAdmin } from "@/lib/db";
 import { buildIngestMessages } from "@/lib/prompts";
-import { checkAndIncrementUsage, isLiveFeaturesEnabled } from "@/lib/rateLimit";
+import {
+  checkAndIncrementUsage,
+  globalBreakerMessage,
+  isLiveFeaturesEnabled,
+} from "@/lib/rateLimit";
 import { SarvamError } from "@/lib/sarvam/client";
 import { chatCompletion } from "@/lib/sarvam/llm";
 import {
@@ -157,8 +161,13 @@ export async function POST(req: Request) {
   const limit = await checkAndIncrementUsage(req, "ingest");
   if (!limit.allowed) {
     return NextResponse.json(
-      { error: `You have reached the daily limit of ${limit.limit} created chapters. Try again tomorrow.` },
-      { status: 429 },
+      {
+        error:
+          limit.scope === "global"
+            ? globalBreakerMessage("Creating new audiobooks")
+            : `You have reached the daily limit of ${limit.limit} created chapters. Try again tomorrow.`,
+      },
+      { status: limit.scope === "global" ? 503 : 429 },
     );
   }
 

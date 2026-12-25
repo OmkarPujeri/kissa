@@ -208,10 +208,10 @@ export function InteractShowcase({ storyIdBySlug }: { storyIdBySlug: Record<stri
             </Link>
           ) : null}
           <Link
-            href="/cards"
+            href="/create"
             className="inline-flex h-11 items-center justify-center rounded-full border border-border-strong px-4 text-sm font-medium text-ink transition-colors hover:border-ink/40 hover:bg-white/5"
           >
-            View Memory Cards
+            Create your own audiobook
           </Link>
         </div>
       </div>

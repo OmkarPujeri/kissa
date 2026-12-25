@@ -1,9 +1,13 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getOrCreateCachedAudio } from "@/lib/audioCache";
+import { getCachedAudioIfExists, getOrCreateCachedAudio } from "@/lib/audioCache";
 import { getSupabaseAdmin } from "@/lib/db";
 import { toSarvamLanguageCode } from "@/lib/languages";
-import { isLiveFeaturesEnabled } from "@/lib/rateLimit";
+import {
+  checkAndIncrementUsage,
+  globalBreakerMessage,
+  isLiveFeaturesEnabled,
+} from "@/lib/rateLimit";
 import { LanguageCodeSchema, type Character, type LanguageCode } from "@/lib/schema";
 import { isAllowedVoice, resolveVoice } from "@/lib/voices";
 
@@ -109,13 +113,42 @@ export async function POST(req: Request) {
     const speaker = parsed.data.speaker ?? resolveVoice(character, effectiveLanguage);
     const pace = parsed.data.pace ?? segment.pace;
     const text = parsed.data.text ?? segment.text;
-
-    const result = await getOrCreateCachedAudio({
+    const cacheInput = {
       speaker,
       languageCode: toSarvamLanguageCode(effectiveLanguage),
       pace,
       text,
-    });
+    };
+
+    // Always serve pre-cached audio for free before checking the uncached TTS circuit breaker
+    const existingAudio = await getCachedAudioIfExists(cacheInput);
+    if (existingAudio) {
+      if (isDefault && !segment.audio_url) {
+        await supabase
+          .from("segments")
+          .update({ audio_url: existingAudio.audioUrl })
+          .eq("id", segment.id);
+      }
+      return NextResponse.json({
+        audioUrl: existingAudio.audioUrl,
+        cacheHit: true,
+      });
+    }
+
+    const limit = await checkAndIncrementUsage(req, "tts");
+    if (!limit.allowed) {
+      return NextResponse.json(
+        {
+          error:
+            limit.scope === "global"
+              ? globalBreakerMessage("Live audio generation")
+              : "You have reached your daily live audio limit. Pre-cached library books still play normally.",
+        },
+        { status: limit.scope === "global" ? 503 : 429 },
+      );
+    }
+
+    const result = await getOrCreateCachedAudio(cacheInput);
 
     if (isDefault) {
       await supabase

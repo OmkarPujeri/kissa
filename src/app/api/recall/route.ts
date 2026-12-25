@@ -3,7 +3,11 @@ import { z } from "zod";
 import { getSupabaseAdmin } from "@/lib/db";
 import { toSarvamLanguageCode } from "@/lib/languages";
 import { buildRecallMessages } from "@/lib/prompts";
-import { checkAndIncrementUsage, isLiveFeaturesEnabled } from "@/lib/rateLimit";
+import {
+  checkAndIncrementUsage,
+  globalBreakerMessage,
+  isLiveFeaturesEnabled,
+} from "@/lib/rateLimit";
 import { SarvamError } from "@/lib/sarvam/client";
 import { chatCompletion } from "@/lib/sarvam/llm";
 import { transcribeAudio } from "@/lib/sarvam/stt";
@@ -122,8 +126,13 @@ export async function POST(req: Request) {
   const limit = await checkAndIncrementUsage(req, "recall");
   if (!limit.allowed) {
     return NextResponse.json(
-      { error: `You have reached the daily limit of ${limit.limit} recall checks. Come back tomorrow.` },
-      { status: 429 },
+      {
+        error:
+          limit.scope === "global"
+            ? globalBreakerMessage("Live recall checks")
+            : `You have reached the daily limit of ${limit.limit} recall checks. Come back tomorrow.`,
+      },
+      { status: limit.scope === "global" ? 503 : 429 },
     );
   }
 

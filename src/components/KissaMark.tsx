@@ -7,6 +7,7 @@ export function KissaMark({ size = 32 }: { size?: number }) {
       alt="Kissa logo"
       width={size}
       height={size}
+      unoptimized
       priority
       className="shrink-0 rounded-[22%]"
     />

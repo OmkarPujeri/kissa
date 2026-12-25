@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { toSarvamLanguageCode } from "@/lib/languages";
-import { checkAndIncrementUsage, isLiveFeaturesEnabled } from "@/lib/rateLimit";
+import {
+  checkAndIncrementUsage,
+  globalBreakerMessage,
+  isLiveFeaturesEnabled,
+} from "@/lib/rateLimit";
 import { SarvamError } from "@/lib/sarvam/client";
 import { extractDocumentText } from "@/lib/sarvam/vision";
 
@@ -60,8 +64,10 @@ export async function POST(req: Request) {
   const limit = await checkAndIncrementUsage(req, "scan");
   if (!limit.allowed) {
     return errorResponse(
-      `You have reached the daily limit of ${limit.limit} page scans. Try again tomorrow.`,
-      429,
+      limit.scope === "global"
+        ? globalBreakerMessage("Scanning book pages")
+        : `You have reached the daily limit of ${limit.limit} page scans. Try again tomorrow.`,
+      limit.scope === "global" ? 503 : 429,
     );
   }
 

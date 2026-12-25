@@ -46,9 +46,9 @@ export interface GetOrCreateAudioResult {
   bytes?: number;
 }
 
-export async function getOrCreateCachedAudio(
+export async function getCachedAudioIfExists(
   input: AudioCacheKeyInput,
-): Promise<GetOrCreateAudioResult> {
+): Promise<GetOrCreateAudioResult | null> {
   const model = input.model ?? DEFAULT_TTS_MODEL;
   const hash = computeAudioHash({ ...input, model });
   const objectPath = `${hash}.mp3`;
@@ -57,6 +57,19 @@ export async function getOrCreateCachedAudio(
   if (await objectExists(publicUrl)) {
     return { audioUrl: publicUrl, cacheHit: true, hash };
   }
+  return null;
+}
+
+export async function getOrCreateCachedAudio(
+  input: AudioCacheKeyInput,
+): Promise<GetOrCreateAudioResult> {
+  const cached = await getCachedAudioIfExists(input);
+  if (cached) return cached;
+
+  const model = input.model ?? DEFAULT_TTS_MODEL;
+  const hash = computeAudioHash({ ...input, model });
+  const objectPath = `${hash}.mp3`;
+  const publicUrl = getPublicAudioUrl(objectPath);
 
   const speech = await synthesizeSpeech({
     text: input.text.trim(),

@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSupabaseAdmin } from "@/lib/db";
-import { checkAndIncrementUsage, isLiveFeaturesEnabled } from "@/lib/rateLimit";
+import {
+  checkAndIncrementUsage,
+  globalBreakerMessage,
+  isLiveFeaturesEnabled,
+} from "@/lib/rateLimit";
 import { SarvamError } from "@/lib/sarvam/client";
 import { translateSegments } from "@/lib/sarvam/translate";
 import { LanguageCodeSchema, type LanguageCode } from "@/lib/schema";
@@ -79,8 +83,13 @@ export async function POST(req: Request) {
     const limit = await checkAndIncrementUsage(req, "translate");
     if (!limit.allowed) {
       return NextResponse.json(
-        { error: `Daily limit of ${limit.limit} language switches reached. Try again tomorrow.` },
-        { status: 429 },
+        {
+          error:
+            limit.scope === "global"
+              ? globalBreakerMessage("Live language switching")
+              : `Daily limit of ${limit.limit} language switches reached. Try again tomorrow.`,
+        },
+        { status: limit.scope === "global" ? 503 : 429 },
       );
     }
 

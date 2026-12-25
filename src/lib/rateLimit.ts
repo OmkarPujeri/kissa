@@ -1,8 +1,16 @@
 import { createHash } from "node:crypto";
 import { getSupabaseAdmin } from "./db";
 
-export type RateLimitKind = "ask" | "recall" | "ingest" | "scan" | "translate" | "preview";
+export type RateLimitKind =
+  | "ask"
+  | "recall"
+  | "ingest"
+  | "scan"
+  | "translate"
+  | "preview"
+  | "tts";
 
+// Per-visitor daily limits (by salted IP hash)
 const DAILY_LIMITS: Record<RateLimitKind, number> = {
   ask: 10,
   recall: 10,
@@ -10,7 +18,22 @@ const DAILY_LIMITS: Record<RateLimitKind, number> = {
   scan: 2,
   translate: 12,
   preview: 25,
+  tts: 40,
 };
+
+// Global daily circuit breaker across ALL visitors combined.
+// Once hit, live AI pauses gracefully while all 14 pre-cached library books stay playable.
+const GLOBAL_DAILY_LIMITS: Record<RateLimitKind, number> = {
+  ingest: 25,
+  scan: 25,
+  ask: 120,
+  recall: 100,
+  translate: 40,
+  preview: 120,
+  tts: 150,
+};
+
+const GLOBAL_IP_HASH = "__global__";
 
 export function isLiveFeaturesEnabled(): boolean {
   return process.env.LIVE_FEATURES?.trim().toLowerCase() !== "off";
@@ -38,49 +61,76 @@ function todayUtc(): string {
 
 export interface RateLimitResult {
   allowed: boolean;
+  scope?: "global" | "ip";
   limit: number;
   used: number;
   remaining: number;
+}
+
+export function globalBreakerMessage(feature: string): string {
+  return `${feature} has reached today's live AI limit and is paused until tomorrow. All 14 pre-cached library books still play normally.`;
 }
 
 export async function checkAndIncrementUsage(
   req: Request,
   kind: RateLimitKind,
 ): Promise<RateLimitResult> {
-  const limit = DAILY_LIMITS[kind];
+  const ipLimit = DAILY_LIMITS[kind];
+  const globalLimit = GLOBAL_DAILY_LIMITS[kind];
   const ipHash = hashIp(getClientIp(req));
   const day = todayUtc();
 
   try {
     const supabase = getSupabaseAdmin();
 
-    const { data: existing, error: readErr } = await supabase
+    // Read global circuit breaker + per-IP counter in a single round trip
+    const { data: rows, error: readErr } = await supabase
       .from("usage")
-      .select("count")
-      .eq("ip_hash", ipHash)
+      .select("ip_hash, count")
+      .in("ip_hash", [GLOBAL_IP_HASH, ipHash])
       .eq("day", day)
-      .eq("kind", kind)
-      .maybeSingle();
+      .eq("kind", kind);
 
     if (readErr) throw new Error(readErr.message);
 
-    const currentCount =
-      existing && typeof (existing as { count?: unknown }).count === "number"
-        ? (existing as { count: number }).count
-        : 0;
-
-    if (currentCount >= limit) {
-      return { allowed: false, limit, used: currentCount, remaining: 0 };
+    let globalCount = 0;
+    let ipCount = 0;
+    for (const row of (rows ?? []) as Array<{ ip_hash: string; count: number }>) {
+      if (row.ip_hash === GLOBAL_IP_HASH && typeof row.count === "number") {
+        globalCount = row.count;
+      } else if (row.ip_hash === ipHash && typeof row.count === "number") {
+        ipCount = row.count;
+      }
     }
 
-    const nextCount = currentCount + 1;
+    if (globalCount >= globalLimit) {
+      return {
+        allowed: false,
+        scope: "global",
+        limit: globalLimit,
+        used: globalCount,
+        remaining: 0,
+      };
+    }
+
+    if (ipCount >= ipLimit) {
+      return {
+        allowed: false,
+        scope: "ip",
+        limit: ipLimit,
+        used: ipCount,
+        remaining: 0,
+      };
+    }
+
+    const nextGlobal = globalCount + 1;
+    const nextIp = ipCount + 1;
+
     const { error: upsertErr } = await supabase.from("usage").upsert(
-      {
-        ip_hash: ipHash,
-        day,
-        kind,
-        count: nextCount,
-      },
+      [
+        { ip_hash: GLOBAL_IP_HASH, day, kind, count: nextGlobal },
+        { ip_hash: ipHash, day, kind, count: nextIp },
+      ],
       { onConflict: "ip_hash,day,kind" },
     );
 
@@ -88,13 +138,13 @@ export async function checkAndIncrementUsage(
 
     return {
       allowed: true,
-      limit,
-      used: nextCount,
-      remaining: Math.max(0, limit - nextCount),
+      limit: ipLimit,
+      used: nextIp,
+      remaining: Math.max(0, ipLimit - nextIp),
     };
   } catch (err) {
     // Log without blocking real visitors if the usage table experiences a transient hiccup.
     console.error("Rate limit check error:", err instanceof Error ? err.message : err);
-    return { allowed: true, limit, used: 0, remaining: limit };
+    return { allowed: true, limit: ipLimit, used: 0, remaining: ipLimit };
   }
 }

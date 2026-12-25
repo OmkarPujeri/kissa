@@ -5,7 +5,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AskSheet, type AskCharacterOption, type AskPhase } from "@/components/AskSheet";
 import { DirectorPanel } from "@/components/DirectorPanel";
 import { LanguageMenu } from "@/components/LanguageMenu";
-import { MemoryCard } from "@/components/MemoryCard";
 import { PlayerDock } from "@/components/PlayerDock";
 import { RecallPanel } from "@/components/RecallPanel";
 import { ScriptView } from "@/components/ScriptView";
@@ -135,7 +134,6 @@ export function StoryReader({ story, author }: StoryReaderProps) {
 
   const [savedCard, setSavedCard] = useState<MemoryCardData | null>(null);
   const [showRevisitPrompt, setShowRevisitPrompt] = useState(false);
-  const [showSavedCard, setShowSavedCard] = useState(false);
 
   const replyAudioRef = useRef<HTMLAudioElement | null>(null);
   const replyAudioSrcRef = useRef<string | null>(null);
@@ -320,7 +318,6 @@ export function StoryReader({ story, author }: StoryReaderProps) {
     pause();
     stopReplyAudio();
     recorder.cancel();
-    setShowSavedCard(false);
     setShowRevisitPrompt(false);
     setCompanionTab("recall");
     setMobileView("companion");
@@ -587,43 +584,6 @@ export function StoryReader({ story, author }: StoryReaderProps) {
               isPlaying={queue.status === "playing"}
               onSelectSegment={queue.seekTo}
             />
-
-            {story.recallQuestions.length > 0 ? (
-              <div className="mt-2 space-y-4">
-                <div className="flex flex-col justify-between gap-4 rounded-lg border border-border-strong bg-surface p-5 sm:flex-row sm:items-center">
-                  <div>
-                    <p className="mono-label text-muted">Chapter recall</p>
-                    <h2 className="mt-1 font-story text-[24px] leading-tight text-ink">
-                      {queue.status === "ended" ? "Finished the chapter" : "Lock in what you remember"}
-                    </h2>
-                    <p className="mt-1 text-sm text-muted">
-                      Answer {story.recallQuestions.length} short questions to save a Memory Card. No score.
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={handleOpenRecall}
-                      className="inline-flex h-11 items-center rounded-md bg-accent px-5 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-hover cursor-pointer"
-                    >
-                      {savedCard ? "Retake recall" : "Check recall"}
-                    </button>
-                    {savedCard ? (
-                      <button
-                        type="button"
-                        onClick={() => setShowSavedCard((prev) => !prev)}
-                        className="inline-flex h-11 items-center rounded-md border border-border-strong bg-paper px-4 text-sm font-medium text-ink transition-colors hover:bg-paper-elevated cursor-pointer"
-                      >
-                        {showSavedCard ? "Hide card" : "View Memory Card"}
-                      </button>
-                    ) : null}
-                  </div>
-                </div>
-                {showSavedCard && savedCard ? (
-                  <MemoryCard card={savedCard} onClose={() => setShowSavedCard(false)} />
-                ) : null}
-              </div>
-            ) : null}
           </div>
 
           <aside className={mobileView === "companion" ? "block" : "hidden lg:block lg:sticky lg:top-24"}>
@@ -737,18 +697,11 @@ export function StoryReader({ story, author }: StoryReaderProps) {
         error={queue.error}
         hasSavedResume={queue.hasSavedResume}
         currentSpeakerName={currentSpeaker?.name ?? "Narrator"}
-        askCharacterName={
-          askableCharacters.find((c) => c.id === selectedCharacterId)?.name ??
-          askableCharacters[0]?.name ??
-          "character"
-        }
         playbackRate={queue.playbackRate}
         onChangePlaybackRate={queue.setPlaybackRate}
-        askBusy={askPhase === "thinking"}
         onTogglePlay={queue.togglePlay}
         onPrev={() => seekTo(queue.currentIndex - 1)}
         onNext={() => seekTo(queue.currentIndex + 1)}
-        onOpenAsk={handleOpenAsk}
       />
     </div>
   );

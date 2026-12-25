@@ -28,10 +28,10 @@ Most audiobooks are read by a single monotone voice, locked to one language, and
 | Core Pillar | Route | What You Can Do |
 |---|---|---|
 | **Create Audiobooks** | [`/create`](https://kissa-sarvam.vercel.app/create) | Upload a PDF, snap a photo of a printed page, or paste text. Kissa extracts the text, identifies every speaking character, and casts distinct Sarvam voices in **English, Hindi, Hinglish, or Marathi**. |
-| **Listen to Full Casts** | [`/listen`](https://kissa-sarvam.vercel.app/listen) | Browse 14 classics, Indian stories, and essays with real book covers, synchronized dark-stage line highlighting, 2-segment audio prefetching, and playback speed controls. |
-| **Switch Languages Mid-Chapter** | `/story/[id]` | Tap the Translate menu in the reader header to switch any chapter live between **English, Hindi, Marathi, and Hinglish** while preserving character voices and spoiler guards. |
-| **Voice & Pace Director** | `/story/[id]` | Swap any character's Bulbul v4 Flash voice persona and tune speaking pace (`0.85x` to `1.25x`) with single-line audition previews. |
-| **Interact Without Spoilers** | [`/interact`](https://kissa-sarvam.vercel.app/interact) · `/story/[id]` | Pause at any paragraph to ask a character a question by voice or text in any of the 4 languages. The server enforces a strict context boundary so characters only know what happened up to your current line, plus Chapter Recall & local Memory Cards. |
+| **Listen to Full Casts** | [`/listen`](https://kissa-sarvam.vercel.app/listen) | Browse 14 classics, Indian stories, and essays with real book covers, Continue Listening resume, synchronized dark-stage highlighting, 2-segment audio prefetching, and keyboard shortcuts (`Space`, `←/→`, `A`). |
+| **Switch Languages Mid-Chapter** | `/story/[id]` | Tap the Translate menu in the reader header to switch any chapter live between **English, Hindi, Marathi, and Hinglish** backed by DB-cached translations while preserving character voices and spoiler guards. |
+| **Voice & Pace Director** | `/story/[id]` | Swap any character's Bulbul v4 Flash voice persona and tune speaking pace (`0.85x` to `1.25x`) with single-line audition previews and persistent per-book preferences. |
+| **Interact & Remember Without Spoilers** | [`/interact`](https://kissa-sarvam.vercel.app/interact) · [`/cards`](https://kissa-sarvam.vercel.app/cards) | Pause any paragraph to ask a character by voice or text with a live **Spoiler Lock** boundary indicator, complete spoken Chapter Recall, test yourself in **Flashback Quiz**, and export **Memory Cards** as PNGs. |
 
 ---
 
@@ -53,9 +53,9 @@ Every Sarvam API call runs strictly on the server under [`src/lib/sarvam/`](src/
 | Capability | Sarvam Model | Purpose in Kissa | Module |
 |---|---|---|---|
 | **Multi-Voice TTS** | `bulbul:v4-flash` | Character narration, Director single-line previews, and spoken Q&A replies | [`src/lib/sarvam/tts.ts`](src/lib/sarvam/tts.ts) |
-| **Reasoning & Casting LLM** | `sarvam-105b` / `sarvam-105b-conversations` | Character casting, dialogue scripting, natural Hinglish adaptation, spoiler-safe Q&A, and recall grading | [`src/lib/sarvam/llm.ts`](src/lib/sarvam/llm.ts) |
+| **Reasoning & Casting LLM** | `sarvam-105b-conversations` | Character casting, dialogue scripting, natural Hinglish adaptation, spoiler-safe Q&A, and recall grading | [`src/lib/sarvam/llm.ts`](src/lib/sarvam/llm.ts) |
 | **Multilingual STT** | `saaras:v4` (`codemix`) | Transcribes voice questions and recall answers in English, Hindi, Hinglish, and Marathi | [`src/lib/sarvam/stt.ts`](src/lib/sarvam/stt.ts) |
-| **Translation** | `mayura:v1` + `sarvam-105b` | Mid-chapter language switching (Mayura for English, Hindi, Marathi; Sarvam 105B for Hinglish) | [`src/lib/sarvam/translate.ts`](src/lib/sarvam/translate.ts) |
+| **Translation** | `mayura:v1` + `sarvam-105b-conversations` | Mid-chapter language switching (Mayura for English, Hindi, Marathi; Sarvam 105B for Hinglish) with Postgres caching | [`src/lib/sarvam/translate.ts`](src/lib/sarvam/translate.ts) |
 | **Document AI** | `sarvam-vision-v1` | Extracts clean chapter text from uploaded PDFs and book page photos (`/api/scan`) | [`src/lib/sarvam/vision.ts`](src/lib/sarvam/vision.ts) |
 
 ```mermaid
@@ -75,9 +75,9 @@ flowchart LR
 ## Security, Privacy & Credit Protection
 
 - **Zero audio or upload retention**: Voice recordings are streamed to `saaras:v4` and immediately discarded; uploaded PDFs and page photos are sent to `sarvam-vision-v1` and never persisted.
-- **Content-addressed audio caching**: Synthesized MP3s are cached in Supabase Storage under `sha256(model|speaker|language|pace|text)` ([`src/lib/audioCache.ts`](src/lib/audioCache.ts)). Cache hits are always checked before rate limits so repeat plays cost zero credits.
-- **Strict Row Level Security (RLS)**: All Supabase tables (`stories`, `segments`, `recall_questions`, `usage`) enforce RLS with no public policies; only server-side service-role handlers access the database.
-- **Per-IP daily limits & global circuit breaker**: Salted SHA-256 IP hashes enforce per-visitor quotas alongside a global daily circuit breaker across all visitors combined (`25` creates, `25` scans, `120` asks, `100` recalls, `40` language switches, `120` voice previews, and `150` uncached TTS calls per day). Once triggered, live AI pauses gracefully while all 14 pre-cached library books stay 100% playable. A `LIVE_FEATURES=off` kill-switch is also supported.
+- **Content-addressed audio & translation caching**: Synthesized MP3s are cached in Supabase Storage under `sha256(model|speaker|language|pace|text)` ([`src/lib/audioCache.ts`](src/lib/audioCache.ts)), and translated chapters are cached in `segment_translations`. Cache hits are always checked before rate limits so repeat plays and language switches cost zero credits.
+- **Strict Row Level Security (RLS)**: All 6 Supabase tables (`stories`, `segments`, `recall_questions`, `usage`, `segment_translations`, `waitlist`) enforce RLS with zero public policies; only server-side service-role handlers access the database.
+- **Atomic rate limiting & global circuit breaker**: Salted SHA-256 IP hashes enforce per-visitor quotas alongside a global daily circuit breaker via an atomic Postgres RPC (`increment_usage`). Once triggered, live AI pauses gracefully while all 14 pre-cached library books and cached translations stay 100% playable. A `LIVE_FEATURES=off` kill-switch and `GET /api/health` readiness endpoint are also built in.
 
 ---
 
@@ -85,31 +85,39 @@ flowchart LR
 
 ```text
 kissa/
-├── data/demos/                  # 14 curated public-domain & Indian classic demo scripts
+├── data/demos/                  # Curated public-domain & Indian classic demo scripts
 ├── public/
 │   ├── covers/                  # Real book cover artwork for all 14 library titles
 │   ├── fillers/                 # Instant cached filler audio clips (en-IN, hi-IN)
 │   ├── samples/                 # One-click sample PDF (alice-chapter-1.pdf)
 │   ├── kissa-mark.png           # Official Kissa brand icon
 │   ├── favicon.ico              # Browser tab favicon
-│   └── kissa-demo.svg           # Animated README product walkthrough
+│   ├── kissa-demo.gif           # Animated README product walkthrough
+│   └── kissa-launch.mp4         # 45s HD launch video with 4-language Sarvam audio
 ├── scripts/
 │   ├── seed-demos.ts            # Validates, synthesizes, caches, and seeds demo books
+│   ├── prewarm-translations.ts  # Pre-warms DB translations (and optional audio) across 4 languages
 │   ├── smoke-test.ts            # End-to-end Sarvam 105B -> Bulbul v4 -> Saaras v4 check
 │   └── test-spoilers.ts         # Adversarial 20-probe spoiler boundary verification
 ├── src/
+│   ├── proxy.ts                 # Enforces HTTP 404 on malformed /story/[id] URLs before streaming
 │   ├── app/
-│   │   ├── page.tsx             # Home: PDF-to-audiobook pitch, animated HeroStage, listen strip
+│   │   ├── page.tsx             # Home: PDF-to-audiobook pitch, animated HeroStage, Continue Listening
 │   │   ├── listen/page.tsx      # Searchable flat-grid library with category filters
 │   │   ├── create/page.tsx      # 3-step Create Studio (PDF/Photo/Paste -> 4 Languages -> Cast)
 │   │   ├── interact/page.tsx    # Spoiler-free voice interaction showcase
-│   │   ├── cards/page.tsx       # Saved local Memory Cards shelf
+│   │   ├── cards/page.tsx       # Saved Memory Cards shelf with Flashback Quiz & PNG export
 │   │   ├── story/[id]/page.tsx  # Dark-stage reader, Translate menu, Ask / Director / Recall tabs
-│   │   └── api/                 # Server-only route handlers (scan, ingest, translate-story, voice-preview, tts, ask, recall, stories)
-│   ├── components/              # Modular UI components (HeroStage, StoryReader, LanguageMenu, DirectorPanel, ScriptView, PlayerDock, ...)
+│   │   ├── error.tsx            # Branded error boundary with recovery
+│   │   ├── not-found.tsx        # Branded 404 page
+│   │   ├── opengraph-image.tsx  # Generated 1200x630 social preview card
+│   │   ├── robots.ts            # Search crawler rules
+│   │   ├── sitemap.ts           # Sitemap covering core pages & all 14 catalog titles
+│   │   └── api/                 # Server-only route handlers (scan, ingest, translate-story, voice-preview, tts, ask, recall, stories, waitlist, health)
+│   ├── components/              # Modular UI components (HeroStage, StoryReader, LanguageMenu, DirectorPanel, MemoryCard, ContinueListeningBar, ...)
 │   ├── hooks/                   # useAudioQueue (language/voice-aware prefetching) & useRecorder
-│   └── lib/                     # Sarvam SDK wrappers, voices catalog, prompts, audioCache, rateLimit
-└── supabase/schema.sql          # Postgres schema with RLS enabled
+│   └── lib/                     # Sarvam SDK wrappers, voices catalog, prompts, audioCache, rateLimit, memoryCardExport
+└── supabase/schema.sql          # Postgres schema, RLS policies, and atomic increment_usage RPC
 ```
 
 ---
@@ -174,13 +182,11 @@ Open [http://localhost:3000](http://localhost:3000).
 | `npm run typecheck` | Strict TypeScript check (`tsc --noEmit`) |
 | `npm run lint` | Run ESLint |
 | `npm run smoke` | Live smoke test against Sarvam 105B, Bulbul v4 Flash, and Saaras v4 |
-| `npx tsx scripts/test-spoilers.ts` | Run adversarial spoiler-guard verification suite |
+| `npm run prewarm:translations` | Pre-warm DB-cached 4-language translations for flagship books |
+| `npx tsx scripts/test-spoilers.ts --yes` | Run adversarial 20-probe spoiler-guard verification suite |
 
 ---
 
-## Milestones
+## Shipped Milestones
 
-- [x] **Phases 0–7**: Multi-voice casting, 14-book multilingual library with real covers, spoiler-free voice Q&A, Chapter Memory Cards, and Sarvam Document AI PDF/photo scanning.
-- [x] **Phase 8**: Listen in Another Language: mid-chapter switching across English, Hindi, Marathi, and Hinglish (Mayura for EN/HI/MR, Sarvam 105B for Hinglish) with language-aware audio caching and intact spoiler guards.
-- [x] **Phase 9**: Voice & Pace Director Controls: per-character Bulbul v4 Flash voice swapping and `0.85x` to `1.25x` pace tuning with single-line audition previews.
-- [x] **Production Hardening**: Global daily AI circuit breaker across all visitors, cache-first `/api/tts`, centered 3-pillar navigation, and unified brand assets.
+See [MILESTONES.md](./MILESTONES.md) for the complete log of shipped releases across the 5-product Sarvam AI stack, caching, retention, and production hardening.

@@ -11,6 +11,8 @@ import { SarvamError } from "@/lib/sarvam/client";
 import { LanguageCodeSchema } from "@/lib/schema";
 import { isAllowedVoice } from "@/lib/voices";
 
+export const maxDuration = 60;
+
 // Strictly scoped to a single short line (<= 180 chars) so auditioning never regenerates a chapter.
 const PreviewRequestSchema = z.object({
   text: z.string().trim().min(1).max(180),

@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // HyperFrames launch video workspace (contains vendored gsap.min.js):
+    "launch-video/**",
   ]),
 ]);
 

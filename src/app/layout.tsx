@@ -36,10 +36,30 @@ const tiro = Tiro_Devanagari_Hindi({
   display: "swap",
 });
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://kissa-sarvam.vercel.app";
+
 export const metadata: Metadata = {
-  title: "Kissa: Create, listen to, and talk with multi-voice audiobooks",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "Kissa: Create, listen to, and talk with multi-voice audiobooks",
+    template: "%s · Kissa",
+  },
   description:
     "Create full-cast audiobooks in English, Hindi, Hinglish, and Marathi. Listen with every character in their own voice, and pause anytime to talk to the story without spoilers.",
+  openGraph: {
+    type: "website",
+    url: SITE_URL,
+    siteName: "Kissa",
+    title: "Kissa — Full-cast audiobooks you can talk to",
+    description:
+      "Turn any PDF, book page, or chapter into a multi-voice audiobook in English, Hindi, Hinglish, and Marathi — with spoiler-free voice Q&A and Memory Cards.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Kissa — Full-cast audiobooks you can talk to",
+    description:
+      "Turn any PDF, book page, or chapter into a multi-voice audiobook in 4 languages — with spoiler-free voice Q&A and Memory Cards.",
+  },
   icons: {
     icon: [
       { url: "/kissa-mark.png?v=4", type: "image/png", sizes: "512x512" },

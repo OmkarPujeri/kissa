@@ -15,6 +15,8 @@ import { synthesizeSpeech } from "@/lib/sarvam/tts";
 import type { Character, LanguageCode } from "@/lib/schema";
 import { resolveVoice } from "@/lib/voices";
 
+export const maxDuration = 60;
+
 const MAX_AUDIO_BYTES = 5 * 1024 * 1024;
 const ALLOWED_AUDIO_PREFIXES = ["audio/", "video/mp4", "video/webm"];
 

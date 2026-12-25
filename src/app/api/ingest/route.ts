@@ -17,6 +17,8 @@ import {
   type LanguageCode,
 } from "@/lib/schema";
 
+export const maxDuration = 60;
+
 const IngestRequestSchema = z.object({
   text: z
     .string()

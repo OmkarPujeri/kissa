@@ -37,6 +37,7 @@ yarn-error.log*
 
 # smoke test output
 .smoke/
+.playwright-cli/
 
 # vercel
 .vercel
@@ -47,3 +48,10 @@ next-env.d.ts
 
 # HyperFrames launch video source workspace (rendered MP4 lives in public/)
 /launch-video/
+
+# Local scratch & planning logs
+excalidraw.log
+kissa-architecture-sketch.png
+CLAUDE.md
+CLAUDE_CODE_PROMPT.md
+sarvam_hackathon_winning_blueprint.md

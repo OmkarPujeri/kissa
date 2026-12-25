@@ -15,6 +15,8 @@ import { synthesizeSpeech } from "@/lib/sarvam/tts";
 import { LanguageCodeSchema, type Character, type LanguageCode } from "@/lib/schema";
 import { isAllowedVoice, resolveVoice } from "@/lib/voices";
 
+export const maxDuration = 60;
+
 const MAX_AUDIO_BYTES = 5 * 1024 * 1024; // 5 MB safety cap (25s WebM/MP4 is typically < 500 KB)
 const ALLOWED_AUDIO_PREFIXES = ["audio/", "video/mp4", "video/webm"];
 

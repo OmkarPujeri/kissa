@@ -11,6 +11,8 @@ import {
 import { LanguageCodeSchema, type Character, type LanguageCode } from "@/lib/schema";
 import { isAllowedVoice, resolveVoice } from "@/lib/voices";
 
+export const maxDuration = 60;
+
 const TtsRequestSchema = z.object({
   segmentId: z.uuid(),
   language: LanguageCodeSchema.optional(),

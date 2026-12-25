@@ -1,69 +1,115 @@
-import Image from "next/image";
+import Link from "next/link";
+import { Suspense } from "react";
+import { listDemoStories } from "@/lib/stories";
+import { COLOR_VAR, languageLabel, resolveCharacterColor } from "@/lib/types";
 
-export default function Home() {
+async function DemoStoryList() {
+  const stories = await listDemoStories();
+
+  if (stories.length === 0) {
+    return (
+      <p className="text-muted py-6 border-t border-border">
+        No stories are ready yet. Seed the demo stories to begin listening.
+      </p>
+    );
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+    <ul className="divide-y divide-border border-y border-border">
+      {stories.map((story) => {
+        let nonNarratorIdx = 0;
+        const estMinutes = Math.max(1, Math.round(story.segmentCount / 7));
+
+        return (
+          <li key={story.id}>
+            <Link
+              href={`/story/${story.id}`}
+              className="group flex items-center justify-between gap-4 py-5 min-h-[72px] hover:bg-paper-elevated/60 -mx-3 px-3 rounded-lg transition-colors"
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+              <div className="min-w-0">
+                <h2 className="font-story text-[22px] sm:text-[24px] leading-snug text-ink group-hover:text-leaf transition-colors">
+                  {story.title}
+                </h2>
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+                  <span>{languageLabel(story.language)}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{story.segmentCount} lines (~{estMinutes} min)</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="inline-flex items-center gap-1.5">
+                    {story.characters.map((c) => {
+                      const color = resolveCharacterColor(c, nonNarratorIdx);
+                      if (c.id !== "narrator") nonNarratorIdx++;
+                      return (
+                        <span
+                          key={c.id}
+                          className="inline-flex items-center gap-1 text-xs"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="w-2 h-2 rounded-full"
+                            style={{ backgroundColor: COLOR_VAR[color] }}
+                          />
+                          {c.name}
+                        </span>
+                      );
+                    })}
+                  </span>
+                </div>
+              </div>
+
+              <span
+                aria-hidden="true"
+                className="w-11 h-11 rounded-full bg-leaf text-leaf-ink flex items-center justify-center shrink-0 group-hover:scale-[1.03] transition-transform"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" className="translate-x-[1px]">
+                  <polygon points="6 4 20 12 6 20 6 4" />
+                </svg>
+              </span>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function LibrarySkeleton() {
+  return (
+    <div className="divide-y divide-border border-y border-border" aria-busy="true">
+      {[0, 1].map((i) => (
+        <div key={i} className="py-5 flex items-center justify-between gap-4">
+          <div className="flex-1 space-y-2">
+            <div className="h-6 w-2/3 rounded bg-paper-elevated" />
+            <div className="h-4 w-1/2 rounded bg-paper-elevated" />
+          </div>
+          <div className="w-11 h-11 rounded-full bg-paper-elevated shrink-0" />
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+      ))}
     </div>
+  );
+}
+
+export default function HomePage() {
+  return (
+    <main className="flex-1 w-full max-w-[62ch] mx-auto px-5 py-12 sm:py-16 flex flex-col gap-10">
+      <header className="space-y-2">
+        <h1 className="font-story text-[40px] sm:text-[48px] leading-tight tracking-tight text-ink">
+          Kissa
+        </h1>
+        <p className="text-[18px] text-muted leading-relaxed">
+          Stories you can talk back to.
+        </p>
+      </header>
+
+      <section aria-label="Ready stories">
+        <Suspense fallback={<LibrarySkeleton />}>
+          <DemoStoryList />
+        </Suspense>
+      </section>
+
+      <footer className="text-sm text-muted">
+        Tap a story to start listening with multi-voice narration.
+      </footer>
+    </main>
   );
 }

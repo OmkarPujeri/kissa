@@ -77,6 +77,9 @@ export function CreateChapterClient() {
   useEffect(() => {
     queueMicrotask(() => {
       setChapters(loadMyChapters());
+      if (new URLSearchParams(window.location.search).get("tab") === "scan") {
+        setMode("scan");
+      }
     });
   }, []);
 
@@ -161,14 +164,14 @@ export function CreateChapterClient() {
     setScanning(true);
 
     try {
-      const res = await fetch("/samples/clockmaker-sample.pdf");
+      const res = await fetch("/samples/alice-chapter-1.pdf");
       if (!res.ok) {
         setError("Could not load the sample PDF right now. Try again or paste the text instead.");
         setScanning(false);
         return;
       }
       const blob = await res.blob();
-      const file = new File([blob], "clockmaker-sample.pdf", {
+      const file = new File([blob], "alice-chapter-1.pdf", {
         type: "application/pdf",
       });
       setScanFile(file);
@@ -369,23 +372,36 @@ export function CreateChapterClient() {
                   className="sr-only"
                 />
               </label>
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <button
-                  type="button"
-                  onClick={handleTrySamplePdf}
-                  disabled={scanning || submitting}
-                  className="text-sm font-semibold text-brand hover:text-brand-hover transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
-                >
-                  Try sample PDF
-                </button>
-                <a
-                  href="/samples/clockmaker-sample.pdf"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-xs text-muted hover:text-ink transition-colors"
-                >
-                  Download PDF
-                </a>
+              <div className="rounded-2xl border border-border bg-paper/75 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="min-w-0 space-y-1">
+                  <span className="inline-flex items-center text-[11px] font-semibold uppercase tracking-[0.06em] text-brand bg-[#f9ebe7] rounded-full px-2.5 py-0.5">
+                    Sample PDF ready
+                  </span>
+                  <p className="font-story text-[18px] leading-snug text-ink">
+                    Alice in Wonderland, Chapter I
+                  </p>
+                  <p className="text-xs text-muted">
+                    Public-domain classic typeset like a real book page (58 KB).
+                  </p>
+                </div>
+                <div className="flex items-center gap-3 shrink-0">
+                  <a
+                    href="/samples/alice-chapter-1.pdf"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs font-medium text-muted hover:text-ink transition-colors whitespace-nowrap"
+                  >
+                    View PDF
+                  </a>
+                  <button
+                    type="button"
+                    onClick={handleTrySamplePdf}
+                    disabled={scanning || submitting}
+                    className="h-9 px-4 rounded-full bg-accent text-accent-ink hover:bg-accent-hover text-xs font-semibold transition-colors whitespace-nowrap disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    Scan this PDF
+                  </button>
+                </div>
               </div>
               <div className="flex flex-wrap items-center gap-3">
                 <button

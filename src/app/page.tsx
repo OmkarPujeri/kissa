@@ -51,16 +51,16 @@ async function HomeContent() {
             >
               Create audiobook
             </Link>
-            <a
-              href="#studio"
+            <Link
+              href="/create?tab=scan"
               className="text-[15px] font-semibold text-brand hover:text-brand-hover transition-colors inline-flex items-center gap-1"
             >
-              Try a live demo
+              Try sample PDF
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <line x1="5" y1="12" x2="19" y2="12" />
                 <polyline points="12 5 19 12 12 19" />
               </svg>
-            </a>
+            </Link>
           </div>
         </div>
       </section>
@@ -80,6 +80,61 @@ async function HomeContent() {
             </Link>
           ) : null}
         </div>
+      </section>
+
+      <section
+        aria-label="Quick ways to try Kissa"
+        className="max-w-6xl w-full mx-auto px-5 sm:px-8 pb-14 grid grid-cols-1 md:grid-cols-2 gap-5"
+      >
+        <Link
+          href="/create?tab=scan"
+          className="group rounded-[20px] bg-surface border border-border p-6 sm:p-7 flex flex-col justify-between gap-5 hover:border-border-strong transition-colors"
+          style={{ boxShadow: "var(--shadow-card)" }}
+        >
+          <div className="space-y-2">
+            <span className="inline-flex items-center text-[11px] font-semibold uppercase tracking-[0.06em] text-brand bg-[#f9ebe7] rounded-full px-3 py-1">
+              Sample PDF included
+            </span>
+            <h2 className="font-story text-[26px] leading-snug text-ink group-hover:text-brand transition-colors">
+              Alice in Wonderland, Chapter I
+            </h2>
+            <p className="text-[15px] leading-relaxed text-muted">
+              Try Sarvam Document AI in one click. Scan the included classic book page and turn it into a multi-voice audiobook.
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink group-hover:text-brand transition-colors">
+            Open in scanner
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <line x1="5" y1="12" x2="19" y2="12" />
+              <polyline points="12 5 19 12 12 19" />
+            </svg>
+          </span>
+        </Link>
+
+        <Link
+          href="/cards"
+          className="group rounded-[20px] bg-surface border border-border p-6 sm:p-7 flex flex-col justify-between gap-5 hover:border-border-strong transition-colors"
+          style={{ boxShadow: "var(--shadow-card)" }}
+        >
+          <div className="space-y-2">
+            <span className="inline-flex items-center text-[11px] font-semibold uppercase tracking-[0.06em] text-muted bg-paper-elevated border border-border rounded-full px-3 py-1">
+              Saved locally
+            </span>
+            <h2 className="font-story text-[26px] leading-snug text-ink group-hover:text-brand transition-colors">
+              Memory Cards
+            </h2>
+            <p className="text-[15px] leading-relaxed text-muted">
+              Finish any story with two quick spoken recall questions to save what stuck and revisit missed details later.
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink group-hover:text-brand transition-colors">
+            View your cards
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <line x1="5" y1="12" x2="19" y2="12" />
+              <polyline points="12 5 19 12 12 19" />
+            </svg>
+          </span>
+        </Link>
       </section>
 
       <section

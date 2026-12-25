@@ -15,7 +15,7 @@ Paste a chapter, snap a photo of a book page, or upload a PDF. Kissa casts each 
 > **Status:** Phases 0 to 7 complete and live.
 > - **Phase 0 to 5 (Core Reader & Demos):** Hand-reviewed demo stories (*The Lion and the Clever Rabbit* in Devanagari Hinglish and *The Case of the Cold Copper Dish* in English), 36 cached Bulbul v4 Flash clips, the interactive 3-column Studio preview, multi-voice reader with prefetch, tap-to-ask (`saaras:v4` + spoiler-safe `sarvam-105b-conversations` + cached filler clips), chapter recall with local Memory Cards, and the `"Before we go on"` return-visit prompt (`?revisit=1`).
 > - **Phase 6 (Create & Memory Shelf):** Turn pasted text into a full-cast chapter via `/create` and `/api/ingest`, and browse saved local Memory Cards at `/cards`.
-> - **Phase 7 (Scan Page or PDF):** Extract chapter text directly from book page photos or PDFs in the `Scan page or PDF` tab using Sarvam Document AI (`sarvam-vision-v1`) via `/api/scan`, complete with a one-click sample PDF at `public/samples/clockmaker-sample.pdf`.
+> - **Phase 7 (Scan Page or PDF):** Extract chapter text directly from book page photos or PDFs in the `Scan page or PDF` tab using Sarvam Document AI (`sarvam-vision-v1`) via `/api/scan`, complete with a one-click sample PDF at `public/samples/alice-chapter-1.pdf`.
 > - **Credit protection:** Per-IP hashed daily limits in Supabase `usage` (`2` created chapters, `2` page scans, `10` questions, and `10` recall checks per visitor per day), plus `LIVE_FEATURES=off` to pause live endpoints while keeping cached demos playable.
 
 ---

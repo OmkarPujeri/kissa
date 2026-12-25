@@ -3,26 +3,132 @@
   "title": "The Hound of the Baskervilles",
   "language": "en-IN",
   "characters": [
-    { "id": "narrator", "name": "Narrator", "persona": "misty, suspenseful English narrator", "archetype": "narrator_en", "color": "ink" },
-    { "id": "watson", "name": "Dr. Watson", "persona": "loyal, observant, steady friend", "archetype": "warm_male", "color": "lion" },
-    { "id": "mortimer", "name": "Dr. Mortimer", "persona": "earnest country doctor, worried and precise", "archetype": "bright_male", "color": "rabbit" },
-    { "id": "sherlock", "name": "Sherlock Holmes", "persona": "cool, exacting detective who misses nothing", "archetype": "bright_male", "color": "plum" }
+    {
+      "id": "narrator",
+      "name": "Narrator",
+      "persona": "misty, suspenseful English narrator",
+      "archetype": "narrator_en",
+      "color": "ink"
+    },
+    {
+      "id": "watson",
+      "name": "Dr. Watson",
+      "persona": "loyal, observant, steady friend",
+      "archetype": "warm_male",
+      "color": "lion"
+    },
+    {
+      "id": "mortimer",
+      "name": "Dr. Mortimer",
+      "persona": "earnest country doctor, worried and precise",
+      "archetype": "bright_male",
+      "color": "rabbit"
+    },
+    {
+      "id": "sherlock",
+      "name": "Sherlock Holmes",
+      "persona": "cool, exacting detective who misses nothing",
+      "archetype": "bright_male",
+      "color": "plum"
+    }
   ],
   "segments": [
-    { "idx": 0, "speaker_id": "narrator", "text": "Mr. Sherlock Holmes was sitting one morning at the breakfast table when Dr. Mortimer was shown into the room. He carried a walking stick and a roll of paper.", "pace": 0.98, "pause_after_ms": 420 },
-    { "idx": 1, "speaker_id": "watson", "text": "Holmes, Dr. Mortimer has come all the way from Devonshire. He says the matter is urgent and very strange.", "pace": 1.0, "pause_after_ms": 400 },
-    { "idx": 2, "speaker_id": "mortimer", "text": "Mr. Holmes, I hardly know where to begin. Sir Charles Baskerville died last night at Baskerville Hall.", "pace": 0.98, "pause_after_ms": 420 },
-    { "idx": 3, "speaker_id": "sherlock", "text": "I read the report. The doctor said his heart gave out. Why does that bring you to me?", "pace": 0.96, "pause_after_ms": 400 },
-    { "idx": 4, "speaker_id": "mortimer", "text": "Because there were footprints near the body. Not a man's footprints, Mr. Holmes. The footprints of a gigantic hound.", "pace": 0.96, "pause_after_ms": 460 },
-    { "idx": 5, "speaker_id": "watson", "text": "A hound? On the moor? That sounds like the old family legend.", "pace": 1.0, "pause_after_ms": 400 },
-    { "idx": 6, "speaker_id": "mortimer", "text": "The legend says a demon hound has haunted the Baskervilles for generations. I do not believe it, yet I cannot explain those marks.", "pace": 0.98, "pause_after_ms": 420 },
-    { "idx": 7, "speaker_id": "sherlock", "text": "Tell me about the heir. Who comes to Baskerville Hall now?", "pace": 0.96, "pause_after_ms": 400 },
-    { "idx": 8, "speaker_id": "mortimer", "text": "Sir Henry Baskerville arrives in London tomorrow. I fear something may happen to him too.", "pace": 0.98, "pause_after_ms": 420 },
-    { "idx": 9, "speaker_id": "sherlock", "text": "Then we must meet him at once. Watson, cancel your plans. We are going to Devonshire.", "pace": 0.96, "pause_after_ms": 420 },
-    { "idx": 10, "speaker_id": "narrator", "text": "Outside, the London fog pressed against the windows. Holmes picked up the rolled paper and began to read the old curse with great care.", "pace": 0.96, "pause_after_ms": 480 }
+    {
+      "idx": 0,
+      "speaker_id": "narrator",
+      "text": "In the quiet study at Baker Street, Dr. James Mortimer finished reading the eighteenth-century legend of the Baskerville curse and laid the Devon County Chronicle beside Holmes.",
+      "pace": 0.97,
+      "pause_after_ms": 420
+    },
+    {
+      "idx": 1,
+      "speaker_id": "mortimer",
+      "text": "Sir Charles Baskerville died in the Yew Alley of Baskerville Hall. The inquest found heart disease, Mr. Holmes, because he had walked down the alley alone at night.",
+      "pace": 0.98,
+      "pause_after_ms": 420
+    },
+    {
+      "idx": 2,
+      "speaker_id": "sherlock",
+      "text": "And I gather you have kept back from the coroner some detail that you are now ready to share with me?",
+      "pace": 0.96,
+      "pause_after_ms": 400
+    },
+    {
+      "idx": 3,
+      "speaker_id": "mortimer",
+      "text": "I did, Mr. Holmes. A man of science shrinks from placing himself in the public position of seeming to endorse a popular superstition. Yet I saw the marks on the gravel myself.",
+      "pace": 0.97,
+      "pause_after_ms": 420
+    },
+    {
+      "idx": 4,
+      "speaker_id": "sherlock",
+      "text": "What marks? A man's or a woman's?",
+      "pace": 0.96,
+      "pause_after_ms": 380
+    },
+    {
+      "idx": 5,
+      "speaker_id": "mortimer",
+      "text": "Mr. Holmes, they were the footprints of a gigantic hound!",
+      "pace": 0.92,
+      "pause_after_ms": 480
+    },
+    {
+      "idx": 6,
+      "speaker_id": "watson",
+      "text": "A gigantic hound! Yet the butler Barrymore swore at the inquest that he saw no footprints at all.",
+      "pace": 1.0,
+      "pause_after_ms": 400
+    },
+    {
+      "idx": 7,
+      "speaker_id": "mortimer",
+      "text": "They were some twenty yards from the body, fresh and clear. And several moorland folk swore they had seen a huge, luminous creature on the moor days before Sir Charles died.",
+      "pace": 0.97,
+      "pause_after_ms": 430
+    },
+    {
+      "idx": 8,
+      "speaker_id": "sherlock",
+      "text": "This is certainly most interesting. Tell me, Dr. Mortimer, why did you not consult me immediately?",
+      "pace": 0.96,
+      "pause_after_ms": 400
+    },
+    {
+      "idx": 9,
+      "speaker_id": "mortimer",
+      "text": "Because the new heir, Sir Henry Baskerville, arrives at Waterloo Station in just one hour, and I do not know what to do with him!",
+      "pace": 1.0,
+      "pause_after_ms": 430
+    },
+    {
+      "idx": 10,
+      "speaker_id": "sherlock",
+      "text": "Then meet Sir Henry at Waterloo, say nothing of our talk until my mind is made up, and bring him to Baker Street at ten tomorrow morning.",
+      "pace": 0.96,
+      "pause_after_ms": 480
+    }
   ],
   "recall_questions": [
-    { "position": 0, "question": "Why did Dr. Mortimer visit Sherlock Holmes?", "key_points": ["Sir Charles Baskerville had died the night before at Baskerville Hall.", "Dr. Mortimer had found the footprints of a gigantic hound near the body.", "He was worried about the old family legend and the heir, Sir Henry."] },
-    { "position": 1, "question": "What did Holmes decide to do after hearing the story?", "key_points": ["He asked about the heir arriving in London.", "He told Watson to cancel his plans.", "They would meet Sir Henry and go to Devonshire."] }
+    {
+      "position": 0,
+      "question": "What crucial detail did Dr. Mortimer keep back from the inquest into Sir Charles Baskerville's death?",
+      "key_points": [
+        "He found the footprints of a gigantic hound about twenty yards from the body in the Yew Alley.",
+        "He stayed silent because as a man of science he did not want to seem to endorse superstition.",
+        "Moorland folk had also claimed to see a huge luminous creature on the moor."
+      ]
+    },
+    {
+      "position": 1,
+      "question": "Why did Dr. Mortimer come to Holmes now, and what did Holmes tell him to do?",
+      "key_points": [
+        "The new heir, Sir Henry Baskerville, was arriving at Waterloo Station in an hour.",
+        "Holmes told Mortimer to meet Sir Henry and say nothing of their conversation yet.",
+        "He asked Mortimer to bring Sir Henry to Baker Street at ten the next morning."
+      ]
+    }
   ]
 }

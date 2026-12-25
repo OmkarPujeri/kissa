@@ -28,6 +28,8 @@ async function ListenLibraryContent() {
         title: entry.title,
         author: entry.author,
         category: entry.category,
+        edition: entry.edition,
+        editionLabel: entry.editionLabel,
         cover: entry.cover,
         coverImage: entry.coverImage,
         blurb: entry.blurb,

@@ -10,6 +10,8 @@ export interface LibraryBook {
   title: string;
   author: string;
   category: BookCategory;
+  edition?: "excerpt" | "adaptation" | "original";
+  editionLabel?: string;
   cover: CoverKey;
   coverImage: string;
   blurb: string;
@@ -34,6 +36,7 @@ export function BookCard({ book }: { book: LibraryBook }) {
           title={book.title}
           author={book.author}
           tag={languageTag(book.language)}
+          editionBadge={book.edition === "adaptation" ? "Adapted" : book.edition === "original" ? "Original" : undefined}
         />
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-[10px] bg-paper/65 opacity-0 backdrop-blur-[2px] transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100">
           <span className="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2 text-xs font-semibold text-accent-ink shadow-lg">
@@ -54,6 +57,12 @@ export function BookCard({ book }: { book: LibraryBook }) {
           <span>{book.voiceCount} voices</span>
           <span aria-hidden="true">·</span>
           <span>~{book.durationMin} min</span>
+          {book.editionLabel ? (
+            <>
+              <span aria-hidden="true">·</span>
+              <span className="text-accent/90">{book.edition === "excerpt" ? "Excerpt" : book.edition === "original" ? "Original" : "Adapted"}</span>
+            </>
+          ) : null}
         </p>
       </div>
     </Link>

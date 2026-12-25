@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { MemoryCard } from "@/components/MemoryCard";
+import { ReadingLoopWidget } from "@/components/ReadingLoopWidget";
 import { loadMemoryCards, type MemoryCardData } from "@/lib/memory";
 
 export function CardsShelfClient() {
@@ -36,34 +37,37 @@ export function CardsShelfClient() {
 
   if (cards.length === 0) {
     return (
-      <section
-        aria-label="Empty memory cards shelf"
-        className="rounded-2xl border border-border-strong bg-surface p-8 sm:p-10 max-w-2xl"
-        style={{ boxShadow: "var(--shadow-card)" }}
-      >
-        <div className="space-y-4">
-          <h2 className="font-story text-[28px] leading-snug text-ink">
-            No Memory Cards yet
-          </h2>
-          <p className="text-[16px] leading-[1.6] text-muted max-w-[48ch]">
-            Finish a chapter and answer two short recall questions to save your first card.
-          </p>
-          <div className="pt-2 flex flex-wrap items-center gap-3">
-            <Link
-              href="/listen"
-              className="inline-flex items-center justify-center rounded-full bg-accent text-accent-ink px-5 h-10 text-sm font-semibold hover:bg-accent-hover transition-colors"
-            >
-              Browse stories
-            </Link>
-            <Link
-              href="/create"
-              className="inline-flex items-center justify-center rounded-full border border-border-strong bg-paper px-5 h-10 text-sm font-semibold text-ink hover:bg-paper-elevated transition-colors"
-            >
-              Create a chapter
-            </Link>
+      <div className="space-y-6">
+        <ReadingLoopWidget />
+        <section
+          aria-label="Empty memory cards shelf"
+          className="rounded-2xl border border-border-strong bg-surface p-8 sm:p-10 max-w-2xl"
+          style={{ boxShadow: "var(--shadow-card)" }}
+        >
+          <div className="space-y-4">
+            <h2 className="font-story text-[28px] leading-snug text-ink">
+              No Memory Cards yet
+            </h2>
+            <p className="text-[16px] leading-[1.6] text-muted max-w-[48ch]">
+              Finish a chapter and answer two short spoken recall questions to save your first card and start your 2027 streak.
+            </p>
+            <div className="pt-2 flex flex-wrap items-center gap-3">
+              <Link
+                href="/listen"
+                className="inline-flex items-center justify-center rounded-full bg-accent text-accent-ink px-5 h-10 text-sm font-semibold hover:bg-accent-hover transition-colors"
+              >
+                Browse stories
+              </Link>
+              <Link
+                href="/create"
+                className="inline-flex items-center justify-center rounded-full border border-border-strong bg-paper px-5 h-10 text-sm font-semibold text-ink hover:bg-paper-elevated transition-colors"
+              >
+                Upload a book PDF
+              </Link>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
     );
   }
 
@@ -74,6 +78,7 @@ export function CardsShelfClient() {
 
   return (
     <div className="space-y-6">
+      <ReadingLoopWidget />
       <div className="flex flex-col justify-between gap-3 rounded-2xl border border-border bg-surface/75 px-5 py-4 sm:flex-row sm:items-center">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
           <span className="font-medium text-ink">

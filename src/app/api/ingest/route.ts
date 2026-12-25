@@ -11,6 +11,7 @@ import { SarvamError } from "@/lib/sarvam/client";
 import { chatCompletion } from "@/lib/sarvam/llm";
 import {
   ArchetypeSchema,
+  CharacterSchema,
   LanguageCodeSchema,
   type Character,
   type CharacterColor,
@@ -24,9 +25,10 @@ const IngestRequestSchema = z.object({
     .string()
     .trim()
     .min(120, "Paste at least 120 characters so there is enough story to voice.")
-    .max(4000, "Please keep chapters under 4,000 characters."),
-  title: z.string().trim().max(100).optional(),
+    .max(4000, "Each part must stay under 4,000 characters."),
+  title: z.string().trim().max(120).optional(),
   language: z.enum(["auto", "en-IN", "hi-IN", "mr-IN", "hinglish"]).default("en-IN"),
+  knownCharacters: z.array(CharacterSchema).max(6).optional(),
 });
 
 const GeneratedScriptSchema = z.object({
@@ -176,6 +178,14 @@ export async function POST(req: Request) {
   try {
     const chunks = splitChunks(parsed.data.text);
     const charMap = new Map<string, Character>();
+    // Preserve the exact cast across multi-part books so every recurring speaker keeps their voice and color.
+    if (parsed.data.knownCharacters && parsed.data.knownCharacters.length > 0) {
+      for (const known of parsed.data.knownCharacters) {
+        const id = sanitizeId(known.id);
+        charMap.set(id, { ...known, id });
+      }
+    }
+    const maxCastSize = charMap.size > 0 ? Math.max(6, charMap.size + 2) : 4;
     const rawSegments: Array<{
       speaker_id: string;
       text: string;
@@ -221,7 +231,7 @@ export async function POST(req: Request) {
       for (const ch of script.characters) {
         const id = sanitizeId(ch.id);
         if (charMap.has(id)) continue;
-        if (charMap.size >= 4 && id !== "narrator") continue;
+        if (charMap.size >= maxCastSize && id !== "narrator") continue;
         const nonNarratorCount = Array.from(charMap.values()).filter((x) => x.id !== "narrator").length;
         const color: CharacterColor = id === "narrator" ? "ink" : palette[nonNarratorCount % palette.length];
         charMap.set(id, {
@@ -316,6 +326,7 @@ export async function POST(req: Request) {
       language: finalLang,
       segmentCount: finalSegments.length,
       characterNames: characters.map((c) => c.name),
+      characters,
     });
   } catch (err) {
     if (err instanceof SarvamError && err.status === 402) {

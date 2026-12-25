@@ -5,9 +5,9 @@ import { sarvamFetch, sarvamHeaders, SarvamError } from "./client";
 // POST /doc-ai/v1/job/parse returns a job_id, then poll /status and read /results.
 
 const TERMINAL_STATUSES = new Set(["completed", "partially_completed", "failed", "rejected"]);
-const MAX_TEXT_CHARS = 4000;
+const MAX_TEXT_CHARS = 48_000;
 const POLL_INTERVAL_MS = 1500;
-const POLL_TIMEOUT_MS = 45_000;
+const POLL_TIMEOUT_MS = 50_000;
 const SKIP_TAGS = new Set(["page-number", "folio", "header", "footer"]);
 
 export interface ExtractDocumentInput {

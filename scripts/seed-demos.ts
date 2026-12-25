@@ -107,6 +107,16 @@ async function seedDemo(demo: DemoStory, opts: { withAudio: boolean }) {
     .gte("idx", demo.segments.length);
   if (trimErr) throw new Error(`Segment trim failed (${demo.slug}): ${trimErr.message}`);
 
+  // Load existing segments so we only clear stale translations for lines whose text changed.
+  const { data: prevSegs } = await supabase
+    .from("segments")
+    .select("id, idx, text")
+    .eq("story_id", storyId);
+  const prevByIdx = new Map<number, { id: string; text: string }>();
+  for (const row of (prevSegs ?? []) as Array<{ id: string; idx: number; text: string }>) {
+    prevByIdx.set(row.idx, { id: row.id, text: row.text });
+  }
+
   let generated = 0;
   let cached = 0;
 
@@ -127,6 +137,9 @@ async function seedDemo(demo: DemoStory, opts: { withAudio: boolean }) {
       else generated++;
     }
 
+    const prev = prevByIdx.get(seg.idx);
+    const textChanged = prev && prev.text !== seg.text;
+
     const row: Record<string, unknown> = {
       story_id: storyId,
       idx: seg.idx,
@@ -136,11 +149,16 @@ async function seedDemo(demo: DemoStory, opts: { withAudio: boolean }) {
       pause_after_ms: seg.pause_after_ms,
     };
     if (audioUrl !== null) row.audio_url = audioUrl;
+    else if (textChanged) row.audio_url = null;
 
     const { error: segErr } = await supabase
       .from("segments")
       .upsert(row, { onConflict: "story_id,idx" });
     if (segErr) throw new Error(`Segment upsert failed (${demo.slug}#${seg.idx}): ${segErr.message}`);
+
+    if (textChanged && prev) {
+      await supabase.from("segment_translations").delete().eq("segment_id", prev.id);
+    }
   }
 
   console.log(
@@ -183,6 +201,24 @@ async function main() {
         `Refusing to make ${misses} TTS API calls without --yes (CLAUDE.md rule 10: ask before >20 calls).`,
       );
       process.exit(1);
+    }
+  }
+
+  // Remove stale demo rows that were dropped from data/demos/
+  const validIds = new Set(demos.map((d) => slugToUuid(d.slug)));
+  const supabase = getSupabaseAdmin();
+  const { data: existingDemos } = await supabase
+    .from("stories")
+    .select("id, title")
+    .eq("is_demo", true);
+  for (const row of (existingDemos ?? []) as Array<{ id: string; title: string }>) {
+    if (!validIds.has(row.id)) {
+      const { error: delErr } = await supabase.from("stories").delete().eq("id", row.id);
+      if (delErr) {
+        console.warn(`Could not delete retired demo "${row.title}" (${row.id}): ${delErr.message}`);
+      } else {
+        console.log(`Removed retired demo "${row.title}" (${row.id})`);
+      }
     }
   }
 

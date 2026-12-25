@@ -3,26 +3,125 @@
   "title": "Sherlock Holmes: A Scandal in Bohemia",
   "language": "hinglish",
   "characters": [
-    { "id": "narrator", "name": "Narrator", "persona": "sharp, suspense bhara Hinglish narrator", "archetype": "narrator_hi", "color": "ink" },
-    { "id": "sherlock", "name": "Sherlock Holmes", "persona": "tez, thanda aur observe karne wala detective", "archetype": "lion_hi", "color": "lion" },
-    { "id": "watson", "name": "Dr. Watson", "persona": "wafadaar, curious aur sawaal poochhne wala dost", "archetype": "bright_male", "color": "rabbit" },
-    { "id": "irene", "name": "Irene Adler", "persona": "smart, confident aur apni sharton par chalne wali opera singer", "archetype": "rabbit_hi", "color": "plum" }
+    {
+      "id": "narrator",
+      "name": "Narrator",
+      "persona": "sharp, suspense bhara Hinglish narrator",
+      "archetype": "narrator_hi",
+      "color": "ink"
+    },
+    {
+      "id": "sherlock",
+      "name": "Sherlock Holmes",
+      "persona": "tez, thanda aur observe karne wala detective",
+      "archetype": "lion_hi",
+      "color": "lion"
+    },
+    {
+      "id": "watson",
+      "name": "Dr. Watson",
+      "persona": "wafadaar, curious aur sawaal poochhne wala dost",
+      "archetype": "bright_male",
+      "color": "rabbit"
+    },
+    {
+      "id": "irene",
+      "name": "Irene Adler",
+      "persona": "smart, confident aur apni sharton par chalne wali opera singer",
+      "archetype": "rabbit_hi",
+      "color": "plum"
+    }
   ],
   "segments": [
-    { "idx": 0, "speaker_id": "narrator", "text": "Sherlock Holmes के लिए वह हमेशा THE woman रही. आज Watson उनके flat पर एक पुरानी photograph देख रहे थे.", "pace": 1.0, "pause_after_ms": 420 },
-    { "idx": 1, "speaker_id": "watson", "text": "Holmes, यह lady कौन है? आपने इस तस्वीर को इतनी संभाल कर क्यों रखा है?", "pace": 1.02, "pause_after_ms": 380 },
-    { "idx": 2, "speaker_id": "sherlock", "text": "Watson, यह Irene Adler है. एक opera singer, एक clever mind, और वह सिर्फ़ एक औरत है जिसने मुझे हराया.", "pace": 0.98, "pause_after_ms": 420 },
-    { "idx": 3, "speaker_id": "watson", "text": "आप? हराया? यह तो बड़ी बात है. पूरी कहानी सुनाओ.", "pace": 1.04, "pause_after_ms": 380 },
-    { "idx": 4, "speaker_id": "sherlock", "text": "एक राजा हमारे पास आया था. उसकी एक पुरानी photo Irene के पास है, और वह उसे blackmail कर रही थी.", "pace": 1.0, "pause_after_ms": 420 },
-    { "idx": 5, "speaker_id": "irene", "text": "Mr. Holmes, मैं आपकी plan समझ गई हूँ. आप राजा के लिए वह photo ढूँढने आए हैं, है ना?", "pace": 1.02, "pause_after_ms": 400 },
-    { "idx": 6, "speaker_id": "sherlock", "text": "Miss Adler, आप बहुत तेज़ हैं. मैं सिर्फ़ यह चाहता हूँ कि वह photo राजा को वापस मिल जाए.", "pace": 0.98, "pause_after_ms": 420 },
-    { "idx": 7, "speaker_id": "irene", "text": "मैं वह photo किसी को नहीं दूँगी. लेकिन मैं आपको एक चीज़ ज़रूर दूँगी, एक नया सबक़.", "pace": 1.02, "pause_after_ms": 420 },
-    { "idx": 8, "speaker_id": "narrator", "text": "अगली सुबह Holmes ने देखा कि Irene अपने प्यार के साथ देश छोड़कर जा चुकी थी. उसने एक चिट्ठी छोड़ दी थी.", "pace": 0.98, "pause_after_ms": 440 },
-    { "idx": 9, "speaker_id": "irene", "text": "Dear Mr. Holmes, आपने मुझे अच्छे से पहचाना नहीं. राजा को बता दीजिए कि मैं अब उसे कोई धमकी नहीं दूँगी. आपकी Irene.", "pace": 1.0, "pause_after_ms": 440 },
-    { "idx": 10, "speaker_id": "sherlock", "text": "Watson, अब तुम समझे? कभी-कभी सबसे बड़ी जीत वह होती है जब आप दूसरे को सम्मान देते हैं.", "pace": 0.96, "pause_after_ms": 480 }
+    {
+      "idx": 0,
+      "speaker_id": "narrator",
+      "text": "Sherlock Holmes के लिए वह हमेशा THE woman रही. Baker Street पर आज Watson फिर उसी पुरानी photograph को देख रहे थे.",
+      "pace": 1.0,
+      "pause_after_ms": 420
+    },
+    {
+      "idx": 1,
+      "speaker_id": "watson",
+      "text": "Holmes, Bohemia के King का वह case आज भी याद है. क्या Irene Adler सच में आपको outwit करने वाली अकेली इंसान थीं?",
+      "pace": 1.02,
+      "pause_after_ms": 380
+    },
+    {
+      "idx": 2,
+      "speaker_id": "sherlock",
+      "text": "Bilkul, Watson. King को डर था कि Irene उनकी पुरानी photograph उनकी नई शादी के दिन भेज देगी. मैंने disguise लिया और उनके घर में fake fire alarm का plan बनाया.",
+      "pace": 0.98,
+      "pause_after_ms": 430
+    },
+    {
+      "idx": 3,
+      "speaker_id": "watson",
+      "text": "और जैसे ही मैंने smoke rocket फेंका, Irene ने अपने secret recess की तरफ देखा! आपको छिपने की जगह तो मिल ही गई थी.",
+      "pace": 1.03,
+      "pause_after_ms": 400
+    },
+    {
+      "idx": 4,
+      "speaker_id": "sherlock",
+      "text": "हाँ, पर मैं एक चीज़ भूल गया था, Watson. वह मुझसे भी ज़्यादा तेज़ निकलीं. रात को जब हम वापस जा रहे थे, एक young man के disguise में उन्होंने खुद मुझे Good-night, Mr. Sherlock Holmes कहा था!",
+      "pace": 0.98,
+      "pause_after_ms": 440
+    },
+    {
+      "idx": 5,
+      "speaker_id": "narrator",
+      "text": "अगली सुबह जब Holmes और King Briony Lodge पहुँचे, तो Irene अपने पति Godfrey Norton के साथ England छोड़ चुकी थीं. recess में सिर्फ एक photo और एक letter रखा था.",
+      "pace": 0.98,
+      "pause_after_ms": 440
+    },
+    {
+      "idx": 6,
+      "speaker_id": "irene",
+      "text": "My dear Mr. Sherlock Holmes, आपका fire alarm वाला trick बहुत clever था. लेकिन मुझे पहले ही शक हो गया था, इसलिए मैं आपके पीछे-पीछे Baker Street तक आई थी.",
+      "pace": 1.0,
+      "pause_after_ms": 430
+    },
+    {
+      "idx": 7,
+      "speaker_id": "irene",
+      "text": "King से कह दीजिए कि उन्हें डरने की ज़रूरत नहीं है. मैं अब अपने पति के साथ खुश हूँ. मैं वह photograph सिर्फ अपनी safety के लिए रख रही हूँ, और अपनी एक तस्वीर आपके लिए छोड़ रही हूँ.",
+      "pace": 0.99,
+      "pause_after_ms": 450
+    },
+    {
+      "idx": 8,
+      "speaker_id": "watson",
+      "text": "और आपने King की emerald ring के बजाय सिर्फ यही photograph माँग ली!",
+      "pace": 1.02,
+      "pause_after_ms": 400
+    },
+    {
+      "idx": 9,
+      "speaker_id": "sherlock",
+      "text": "सही कहा, Watson. उस दिन मुझे समझ आया कि सिर्फ देखना काफ़ी नहीं, सामने वाले के दिमाग को भी respect देना पड़ता है.",
+      "pace": 0.96,
+      "pause_after_ms": 480
+    }
   ],
   "recall_questions": [
-    { "position": 0, "question": "Irene Adler कौन थी और Sherlock उसे खास क्यों मानते थे?", "key_points": ["Irene Adler एक opera singer और clever mind थीं।", "वह सिर्फ़ एक औरत थीं जिसने Sherlock को हराया था।", "उसके पास राजा की एक पुरानी photo थी।"] },
-    { "position": 1, "question": "Irene ने आखिर में क्या किया और Sherlock ने उससे क्या सीखा?", "key_points": ["Irene अपने प्यार के साथ देश छोड़कर चली गई।", "उसने एक चिट्ठी छोड़ी जिसमें कहा कि वह राजा को धमकी नहीं देगी।", "Sherlock ने कहा कि कभी-कभी सबसे बड़ी जीत दूसरे को सम्मान देने में होती है।"] }
+    {
+      "position": 0,
+      "question": "Sherlock Holmes ने Irene Adler की photograph का पता लगाने के लिए क्या trick इस्तेमाल की और Irene ने उन्हें कैसे पहचान लिया?",
+      "key_points": [
+        "Holmes ने disguise लिया और Watson के साथ fake fire alarm और smoke rocket का plan बनाया।",
+        "Irene ने छिपने की जगह देख ली, लेकिन उन्हें शक हो गया।",
+        "वह एक young man के disguise में Baker Street तक Holmes के पीछे आईं और उन्हें Good-night कहा।"
+      ]
+    },
+    {
+      "position": 1,
+      "question": "Irene ने अपनी चिट्ठी में क्या लिखा और Holmes ने King से इनाम में क्या माँगा?",
+      "key_points": [
+        "Irene ने लिखा कि वह अपने पति के साथ England छोड़ रही हैं और King को अब डरने की ज़रूरत नहीं है।",
+        "उन्होंने पुरानी photograph सिर्फ अपनी safety के लिए रखी और अपनी एक तस्वीर छोड़ दी।",
+        "Holmes ने King की emerald ring के बजाय Irene की वही तस्वीर माँगी।"
+      ]
+    }
   ]
 }

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   GenerationStepper,
   LanguageCardGrid,
@@ -11,14 +11,17 @@ import {
   type SourceMode,
 } from "@/components/CreateWizardParts";
 import { ProWaitlistCard } from "@/components/ProWaitlistCard";
+import { MAX_BOOK_CHARS, splitBookIntoParts } from "@/lib/bookParts";
 import { languageLabel } from "@/lib/languages";
 import {
   loadMyChapters,
+  removeMultiPartBook,
   removeMyChapter,
+  saveMultiPartBook,
   saveMyChapter,
   type MyChapterEntry,
 } from "@/lib/memory";
-import type { LanguageCode } from "@/lib/schema";
+import type { Character, LanguageCode } from "@/lib/schema";
 
 const SCAN_ACCEPT = "application/pdf,image/jpeg,image/png,image/webp";
 const MAX_SCAN_BYTES = 10 * 1024 * 1024;
@@ -37,6 +40,7 @@ interface IngestSuccessResponse {
   language: LanguageCode;
   segmentCount: number;
   characterNames: string[];
+  characters: Character[];
 }
 
 function isAllowedScanFile(file: File): boolean {
@@ -66,6 +70,9 @@ export function CreateChapterClient() {
   const [dragActive, setDragActive] = useState(false);
 
   const busy = submitting || scanning;
+
+  const bookParts = useMemo(() => splitBookIntoParts(text), [text]);
+  const isMultiPart = bookParts.length > 1;
 
   useEffect(() => {
     queueMicrotask(() => {
@@ -115,25 +122,31 @@ export function CreateChapterClient() {
         setError(
           data && typeof data.error === "string"
             ? data.error
-            : "Could not read that page right now. Try again or paste the text instead.",
+            : "Could not read that file right now. Try again or paste the text instead.",
         );
         return;
       }
 
       const extracted = typeof data?.text === "string" ? data.text.trim() : "";
       if (!extracted) {
-        setError("Could not read any text from that page. Try a sharper photo or paste the text instead.");
+        setError("Could not read any text from that file. Try a sharper photo or paste the text instead.");
         return;
       }
 
       setText(extracted);
-      setNotice(
-        data?.truncated
-          ? "We read your page and trimmed it to the first 4,000 characters so it fits. Review it before generating."
-          : "We read your page. Review the extracted text before generating.",
-      );
+      const splitCount = splitBookIntoParts(extracted).length;
+      const pagesLabel = data?.pages && data.pages > 1 ? `${data.pages} pages` : "your page";
+      if (splitCount > 1) {
+        setNotice(
+          data?.truncated
+            ? `Read ${pagesLabel} (capped at ${MAX_BOOK_CHARS.toLocaleString()} chars) and split it into ${splitCount} parts. Part 1 generates now; later parts generate automatically with the same cast when you reach them.`
+            : `Read ${pagesLabel} and split it into ${splitCount} parts. Part 1 generates now; Parts 2–${splitCount} generate on demand with the same cast when you reach them.`,
+        );
+      } else {
+        setNotice(`We read ${pagesLabel}. Review the extracted text before generating.`);
+      }
     } catch {
-      setError("Network error while reading that page. Please try again.");
+      setError("Network error while reading that file. Please try again.");
     } finally {
       setScanning(false);
       setProgress(-1);
@@ -164,8 +177,9 @@ export function CreateChapterClient() {
     }
   };
 
-  const handleRemoveChapter = (storyId: string) => {
-    removeMyChapter(storyId);
+  const handleRemoveChapter = (chapter: MyChapterEntry) => {
+    removeMyChapter(chapter.storyId);
+    if (chapter.bookId) removeMultiPartBook(chapter.bookId);
     setChapters(loadMyChapters());
   };
 
@@ -177,7 +191,7 @@ export function CreateChapterClient() {
     if (!trimmed) {
       setError(
         mode === "paste"
-          ? "Paste a chapter or short story first."
+          ? "Paste a book, chapter, or short story first."
           : "Extract the text from your source first, then generate the audiobook.",
       );
       return;
@@ -187,17 +201,36 @@ export function CreateChapterClient() {
       return;
     }
 
+    const parts = splitBookIntoParts(trimmed);
+    const firstPart = parts[0];
+    if (!firstPart) {
+      setError("Could not split that text into readable parts.");
+      return;
+    }
+
     setError(null);
     setNotice(null);
     setSubmitting(true);
     setProgress(1);
     progressTimerRef.current = window.setTimeout(() => setProgress(2), 1800);
 
+    const baseTitle = title.trim();
+    const part1Title =
+      parts.length > 1
+        ? baseTitle
+          ? `${baseTitle} (${firstPart.label})`
+          : undefined
+        : baseTitle || undefined;
+
     try {
       const res = await fetch("/api/ingest", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: trimmed, title: title.trim() || undefined, language }),
+        body: JSON.stringify({
+          text: firstPart.text,
+          title: part1Title,
+          language,
+        }),
       });
       const data = (await res.json().catch(() => null)) as
         | IngestSuccessResponse
@@ -217,18 +250,41 @@ export function CreateChapterClient() {
 
       if (progressTimerRef.current !== null) window.clearTimeout(progressTimerRef.current);
       setProgress(3);
+
+      const resolvedBookTitle = baseTitle || data.title.replace(/\s*\(Part\s+1\)$/i, "").trim();
+      const bookId = parts.length > 1 ? `book-${data.storyId}` : undefined;
+
+      if (parts.length > 1 && bookId) {
+        saveMultiPartBook({
+          bookId,
+          title: resolvedBookTitle,
+          language: data.language,
+          characters: Array.isArray(data.characters) ? data.characters : [],
+          parts: parts.map((p, idx) => ({
+            index: idx,
+            label: p.label,
+            text: idx === 0 ? "" : p.text,
+            storyId: idx === 0 ? data.storyId : null,
+            segmentCount: idx === 0 ? data.segmentCount : null,
+          })),
+          createdAt: new Date().toISOString(),
+        });
+      }
+
       saveMyChapter({
         storyId: data.storyId,
-        title: data.title,
+        title: parts.length > 1 ? resolvedBookTitle : data.title,
         language: data.language,
         segmentCount: data.segmentCount,
         characterNames: data.characterNames,
         createdAt: new Date().toISOString(),
+        bookId,
+        partCount: parts.length > 1 ? parts.length : undefined,
       });
       setChapters(loadMyChapters());
       window.setTimeout(() => router.push(`/story/${data.storyId}`), 500);
     } catch {
-      setError("Network error while creating your chapter. Please try again.");
+      setError("Network error while creating your audiobook. Please try again.");
       setSubmitting(false);
       setProgress(-1);
     }
@@ -249,7 +305,7 @@ export function CreateChapterClient() {
             id="step-source"
             number="01"
             title="Source material"
-            hint="Upload a PDF, paste a chapter, or try the ready sample."
+            hint="Upload a full-length PDF (split into parts automatically), paste text, or try the sample."
           />
           <SourceModeTabs mode={mode} onChange={(next) => { setMode(next); setError(null); }} disabled={busy} />
 
@@ -278,12 +334,12 @@ export function CreateChapterClient() {
                     </svg>
                   </span>
                   <span className="text-[15px] font-semibold text-ink break-all">
-                    {scanFile ? scanFile.name : "Drop a PDF or page photo here"}
+                    {scanFile ? scanFile.name : "Drop a multi-page PDF or page photo here"}
                   </span>
                   <span className="text-sm text-muted">
                     {scanFile
                       ? `${Math.max(1, Math.round(scanFile.size / 1024)).toLocaleString()} KB · tap to choose another`
-                      : "or tap to choose a file. PDF, JPEG, PNG, or WebP, up to 10 MB."}
+                      : "or tap to choose a file. Multi-page PDFs split into parts with one consistent cast (up to 10 MB)."}
                   </span>
                   <input
                     id={fileInputId}
@@ -301,9 +357,11 @@ export function CreateChapterClient() {
                     disabled={!scanFile || busy}
                     className="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-accent px-5 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                   >
-                    {scanning ? "Reading your page..." : "Extract text"}
+                    {scanning ? "Reading your file..." : "Extract text"}
                   </button>
-                  <span className="text-xs text-muted">Your upload is sent to Sarvam for reading and is not stored by Kissa.</span>
+                  <span className="text-xs text-muted">
+                    Long PDFs are split into parts automatically. Only Part 1 is generated up front.
+                  </span>
                 </div>
               </>
             ) : null}
@@ -339,21 +397,28 @@ export function CreateChapterClient() {
             {mode === "paste" ? (
               <div>
                 <label htmlFor={textId} className="mb-1.5 block text-sm font-medium text-ink">
-                  Story or chapter text
+                  Book or chapter text
                 </label>
                 <textarea
                   id={textId}
                   rows={9}
-                  maxLength={4000}
+                  maxLength={MAX_BOOK_CHARS}
                   value={text}
                   onChange={(e) => { setText(e.target.value); if (error) setError(null); }}
-                  placeholder="Paste a book chapter or short story (120 to 4,000 characters)..."
+                  placeholder="Paste a chapter or a full multi-part story (up to 48,000 characters — automatically split into parts with the same cast)..."
                   disabled={busy}
                   className="w-full resize-y rounded-lg border border-border-strong bg-paper px-4 py-3 text-[15px] leading-relaxed text-ink placeholder:text-muted/70 focus:border-ink focus:outline-none disabled:opacity-60"
                 />
-                <p className="mt-1.5 text-right font-mono text-[11px] text-muted tabular-nums">
-                  {text.length.toLocaleString()} / 4,000
-                </p>
+                <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-muted tabular-nums">
+                  <span>
+                    {isMultiPart
+                      ? `Auto-split into ${bookParts.length} parts · Part 1 generated now, Parts 2–${bookParts.length} on demand`
+                      : "Single part"}
+                  </span>
+                  <span>
+                    {text.length.toLocaleString()} / {MAX_BOOK_CHARS.toLocaleString()}
+                  </span>
+                </div>
               </div>
             ) : null}
 
@@ -365,21 +430,59 @@ export function CreateChapterClient() {
                 <textarea
                   id={extractedId}
                   rows={7}
-                  maxLength={4000}
+                  maxLength={MAX_BOOK_CHARS}
                   value={text}
                   onChange={(e) => { setText(e.target.value); if (error) setError(null); }}
                   disabled={busy}
                   className="w-full resize-y rounded-lg border border-border-strong bg-paper px-4 py-3 text-[15px] leading-relaxed text-ink focus:border-ink focus:outline-none disabled:opacity-60"
                 />
-                <p className="mt-1.5 text-right font-mono text-[11px] text-muted tabular-nums">
-                  {text.length.toLocaleString()} / 4,000
-                </p>
+                <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-muted tabular-nums">
+                  <span>
+                    {isMultiPart
+                      ? `Split into ${bookParts.length} parts · Same cast carried across parts`
+                      : "Fits in 1 part"}
+                  </span>
+                  <span>
+                    {text.length.toLocaleString()} / {MAX_BOOK_CHARS.toLocaleString()}
+                  </span>
+                </div>
+              </div>
+            ) : null}
+
+            {isMultiPart ? (
+              <div className="rounded-xl border border-teal/25 bg-teal/5 p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-teal">
+                    Multi-part book plan · {bookParts.length} parts
+                  </p>
+                  <span className="font-mono text-[10px] text-muted">
+                    Lazy generation · Shared cast
+                  </span>
+                </div>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {bookParts.map((part, idx) => (
+                    <span
+                      key={part.index}
+                      className={[
+                        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[10px]",
+                        idx === 0
+                          ? "border-accent/50 bg-accent-soft text-accent"
+                          : "border-border bg-paper/70 text-muted",
+                      ].join(" ")}
+                    >
+                      <span>{part.label}</span>
+                      <span className="opacity-70">
+                        · {idx === 0 ? "Now" : "On reach"}
+                      </span>
+                    </span>
+                  ))}
+                </div>
               </div>
             ) : null}
 
             <div>
               <label htmlFor={titleId} className="mb-1.5 block text-sm font-medium text-ink">
-                Chapter title <span className="font-normal text-muted">(optional)</span>
+                Book or chapter title <span className="font-normal text-muted">(optional)</span>
               </label>
               <input
                 id={titleId}
@@ -421,7 +524,11 @@ export function CreateChapterClient() {
             id="step-generate"
             number="03"
             title="Generate & cast"
-            hint="Kissa splits the script, finds every speaker, and assigns a distinct Sarvam voice."
+            hint={
+              isMultiPart
+                ? `Generates Part 1 of ${bookParts.length} now and locks the cast. Parts 2–${bookParts.length} generate lazily when you reach them.`
+                : "Kissa splits the script, finds every speaker, and assigns a distinct Sarvam voice."
+            }
           />
 
           <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-border bg-paper px-4 py-3 text-sm text-muted">
@@ -429,7 +536,11 @@ export function CreateChapterClient() {
             <span aria-hidden="true">·</span>
             <span>{text.trim().length.toLocaleString()} characters</span>
             <span aria-hidden="true">·</span>
-            <span>Up to 4 voices</span>
+            <span>
+              {isMultiPart
+                ? `${bookParts.length} parts (Part 1 first)`
+                : "1 part · Up to 4 voices"}
+            </span>
           </div>
 
           {progress >= 0 ? (
@@ -446,39 +557,41 @@ export function CreateChapterClient() {
             {busy ? (
               <>
                 <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                {scanning ? "Reading your page..." : "Generating audiobook..."}
+                {scanning ? "Reading your file..." : isMultiPart ? "Generating Part 1..." : "Generating audiobook..."}
               </>
+            ) : isMultiPart ? (
+              `Start Book (Generate Part 1 of ${bookParts.length})`
             ) : (
               "Generate Multi-Voice Audiobook"
             )}
           </button>
           <p className="mt-3 text-xs leading-relaxed text-muted">
-            Live generation uses Sarvam 105B and Bulbul v4 Flash. Your chapter stays private to this browser.
+            Live generation uses Sarvam 105B and Bulbul v4 Flash. Your book stays private to this browser.
           </p>
         </section>
       </form>
 
       <aside className="space-y-6 lg:col-span-4">
         <section className="rounded-lg border border-border-strong bg-surface p-5">
-          <h2 className="font-story text-[26px] leading-none text-ink">What you get</h2>
+          <h2 className="font-story text-[26px] leading-none text-ink">How long books work</h2>
           <ul className="mt-4 space-y-3 text-sm leading-relaxed text-muted">
             <li className="border-t border-border pt-3">
-              <span className="font-semibold text-ink">A distinct voice for every character.</span> No two speakers sound the same.
+              <span className="font-semibold text-ink">Split into bite-sized parts.</span> Upload up to 48,000 characters; Kissa splits along chapter and paragraph breaks.
             </li>
             <li className="border-t border-border pt-3">
-              <span className="font-semibold text-ink">Spoiler-free questions.</span> Pause anywhere and ask a character what they know so far.
+              <span className="font-semibold text-ink">Same cast across every part.</span> Voices cast in Part 1 stay locked as you move into Part 2, 3, and beyond.
             </li>
             <li className="border-t border-border pt-3">
-              <span className="font-semibold text-ink">Recall cards.</span> Two quick questions turn listening into remembering.
+              <span className="font-semibold text-ink">Spoken recall between parts.</span> Lock in what you heard and keep your 2027 reading streak alive.
             </li>
           </ul>
         </section>
 
         <section className="rounded-lg border border-border-strong bg-surface p-5">
-          <h2 className="font-story text-[26px] leading-none text-ink">Your chapters</h2>
+          <h2 className="font-story text-[26px] leading-none text-ink">Your books &amp; chapters</h2>
           {chapters.length === 0 ? (
             <p className="mt-3 text-sm leading-relaxed text-muted">
-              Chapters you create stay private to this browser and show up here.
+              Books you create stay private to this browser and show up here.
             </p>
           ) : (
             <ul className="mt-3 divide-y divide-border">
@@ -489,13 +602,16 @@ export function CreateChapterClient() {
                       {ch.title}
                     </p>
                     <p className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.06em] text-muted">
-                      {languageLabel(ch.language)} · {ch.segmentCount} {ch.segmentCount === 1 ? "line" : "lines"}
+                      {languageLabel(ch.language)}
+                      {ch.partCount && ch.partCount > 1
+                        ? ` · ${ch.partCount} parts`
+                        : ` · ${ch.segmentCount} ${ch.segmentCount === 1 ? "line" : "lines"}`}
                     </p>
                   </Link>
                   <button
                     type="button"
                     aria-label="Remove from list"
-                    onClick={() => handleRemoveChapter(ch.storyId)}
+                    onClick={() => handleRemoveChapter(ch)}
                     className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-paper-elevated hover:text-danger cursor-pointer"
                   >
                     ×

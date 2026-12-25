@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" width="400" height="600" role="img" aria-label="Idgah by MUNSHI PREMCHAND">
+  <defs>
+    <linearGradient id="bg-idgah" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0%" stop-color="#13323C"/>
+      <stop offset="100%" stop-color="#081920"/>
+    </linearGradient>
+    <linearGradient id="spine-idgah" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0.38"/>
+      <stop offset="4%" stop-color="#ffffff" stop-opacity="0.14"/>
+      <stop offset="9%" stop-color="#000000" stop-opacity="0.14"/>
+      <stop offset="14%" stop-color="#000000" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="glow-idgah" cx="50%" cy="35%" r="55%">
+      <stop offset="0%" stop-color="#F4C95D" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#F4C95D" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Clothbound base -->
+  <rect width="400" height="600" fill="url(#bg-idgah)"/>
+  <rect width="400" height="600" fill="url(#glow-idgah)"/>
+  <rect width="400" height="600" fill="url(#spine-idgah)"/>
+
+  <!-- Outer & inner literary-press rules -->
+  <rect x="26" y="22" width="352" height="556" rx="3" fill="none" stroke="#F4C95D" stroke-width="1" opacity="0.42"/>
+  <rect x="33" y="29" width="338" height="542" rx="2" fill="none" stroke="#F4C95D" stroke-width="0.6" opacity="0.24"/>
+
+  <!-- Corner ornaments -->
+  <circle cx="33" cy="29" r="2.2" fill="#F4C95D" opacity="0.7"/>
+  <circle cx="371" cy="29" r="2.2" fill="#F4C95D" opacity="0.7"/>
+  <circle cx="33" cy="571" r="2.2" fill="#F4C95D" opacity="0.7"/>
+  <circle cx="371" cy="571" r="2.2" fill="#F4C95D" opacity="0.7"/>
+
+  <!-- Top series header -->
+  <text x="206" y="64" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" letter-spacing="2.2" fill="#F4C95D" opacity="0.88">HINDI CLASSIC · ADAPTED</text>
+  <line x1="78" y1="82" x2="334" y2="82" stroke="#F4C95D" stroke-width="0.8" opacity="0.35"/>
+
+  <!-- Emblem centerpiece -->
+  <g transform="translate(6, 0)">
+    <path d="M160 258 L160 212 Q160 170 200 158 Q240 170 240 212 L240 258" fill="none" stroke="#F4C95D" stroke-width="1.6" opacity="0.85"/>
+      <path d="M206 186 A22 22 0 1 0 222 222 A17 17 0 1 1 206 186 Z" fill="#F4C95D"/>
+      <circle cx="220" cy="194" r="2.6" fill="#F4C95D"/>
+      <line x1="150" y1="258" x2="250" y2="258" stroke="#F4C95D" stroke-width="1.4" opacity="0.75"/>
+  </g>
+
+  <!-- Divider above title -->
+  <line x1="126" y1="300" x2="286" y2="300" stroke="#F4C95D" stroke-width="0.9" opacity="0.45"/>
+  <circle cx="206" cy="300" r="2.5" fill="#F4C95D" opacity="0.85"/>
+
+  <!-- Title & optional native script subtitle -->
+  <text x="206" y="344" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="36" font-weight="400" letter-spacing="-0.3" fill="#F6F0E4">Idgah</text>
+  <text x="206" y="399" text-anchor="middle" font-family="'Tiro Devanagari Hindi', 'Noto Serif Devanagari', Georgia, serif" font-size="21" fill="#F4C95D" opacity="0.92">ईदगाह</text>
+
+  <!-- Bottom author colophon -->
+  <line x1="78" y1="506" x2="334" y2="506" stroke="#F4C95D" stroke-width="0.8" opacity="0.35"/>
+  <text x="206" y="534" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="500" letter-spacing="2" fill="#F6F0E4" opacity="0.82">MUNSHI PREMCHAND</text>
+  <text x="206" y="556" text-anchor="middle" font-family="Georgia, serif" font-size="11" font-style="italic" fill="#F4C95D" opacity="0.65">kissa library</text>
+</svg>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AskSheet, type AskCharacterOption, type AskPhase } from "@/components/AskSheet";
+import { BookPartsBar } from "@/components/BookPartsBar";
 import { DirectorPanel } from "@/components/DirectorPanel";
 import { LanguageMenu } from "@/components/LanguageMenu";
 import { PlayerDock } from "@/components/PlayerDock";
@@ -12,11 +13,14 @@ import { useAudioQueue } from "@/hooks/useAudioQueue";
 import { useRecorder } from "@/hooks/useRecorder";
 import { LANGUAGES } from "@/lib/languages";
 import {
+  findMultiPartBookByStoryId,
   loadMemoryCardForStory,
   loadReaderSession,
+  recordReadingActivity,
   saveMemoryCard,
   saveReaderSession,
   type MemoryCardData,
+  type MultiPartBook,
 } from "@/lib/memory";
 import type { LanguageCode } from "@/lib/schema";
 import { resolveCharacterColor, type SegmentItem, type StoryDetail } from "@/lib/types";
@@ -25,6 +29,7 @@ interface StoryReaderProps {
   story: StoryDetail;
   author?: string;
   coverImage?: string;
+  editionLabel?: string;
 }
 
 const AVATAR_STYLE: Record<string, { bg: string; text: string }> = {
@@ -50,7 +55,7 @@ interface AskResponsePayload {
   error?: string;
 }
 
-export function StoryReader({ story, author, coverImage }: StoryReaderProps) {
+export function StoryReader({ story, author, coverImage, editionLabel }: StoryReaderProps) {
   // Phase 8: Mid-chapter language switching state (cached per language in-session)
   const [activeLanguage, setActiveLanguage] = useState<LanguageCode>(story.language);
   const [translatedByLang, setTranslatedByLang] = useState<
@@ -62,6 +67,11 @@ export function StoryReader({ story, author, coverImage }: StoryReaderProps) {
   // Phase 9: Voice & Pace Director overrides
   const [voiceOverrides, setVoiceOverrides] = useState<Record<string, string>>({});
   const [paceOverrides, setPaceOverrides] = useState<Record<string, number>>({});
+  const [spoilerLockEnabled, setSpoilerLockEnabled] = useState(true);
+  const [multiPartMatch, setMultiPartMatch] = useState<{
+    book: MultiPartBook;
+    partIndex: number;
+  } | null>(null);
   const sessionHydratedRef = useRef(false);
 
   const activeSegments = useMemo<SegmentItem[]>(() => {
@@ -152,6 +162,8 @@ export function StoryReader({ story, author, coverImage }: StoryReaderProps) {
       if (card) setSavedCard(card);
       const forced = new URLSearchParams(window.location.search).get("revisit") === "1";
       if (forced || (card && card.missed.length > 0)) setShowRevisitPrompt(true);
+      const partMatch = findMultiPartBookByStoryId(story.id);
+      if (partMatch) setMultiPartMatch(partMatch);
 
       const savedSession = loadReaderSession(story.id);
       if (savedSession) {
@@ -513,6 +525,12 @@ export function StoryReader({ story, author, coverImage }: StoryReaderProps) {
     };
   }, []);
 
+  useEffect(() => {
+    if (queue.status === "ended") {
+      recordReadingActivity(story.id);
+    }
+  }, [queue.status, story.id]);
+
   const currentSeg = story.segments[queue.currentIndex];
   const currentSpeaker = characterMap.get(currentSeg?.speakerId ?? "");
   const revisitPoint = savedCard?.missed[0] ?? story.recallQuestions[0]?.question ?? null;
@@ -540,6 +558,7 @@ export function StoryReader({ story, author, coverImage }: StoryReaderProps) {
             </h1>
             <p className="truncate text-xs text-muted">
               {author ?? "Kissa Library"}
+              {editionLabel ? ` · ${editionLabel}` : ""}
             </p>
           </div>
 
@@ -677,13 +696,71 @@ export function StoryReader({ story, author, coverImage }: StoryReaderProps) {
               </div>
             ) : null}
 
+            {multiPartMatch ? (
+              <BookPartsBar
+                book={multiPartMatch.book}
+                currentPartIndex={multiPartMatch.partIndex}
+                currentStoryEnded={queue.status === "ended"}
+                onBookUpdated={(updatedBook) =>
+                  setMultiPartMatch((prev) =>
+                    prev ? { ...prev, book: updatedBook } : null,
+                  )
+                }
+                onOpenRecall={handleOpenRecall}
+              />
+            ) : null}
+
             <ScriptView
               characters={story.characters}
               segments={activeSegments}
               currentIndex={queue.currentIndex}
               isPlaying={queue.status === "playing"}
+              spoilerLockEnabled={spoilerLockEnabled}
+              onToggleSpoilerLock={() => setSpoilerLockEnabled((v) => !v)}
               onSelectSegment={queue.seekTo}
             />
+
+            {story.recallQuestions.length > 0 ? (
+              <section
+                aria-label="Finish and remember"
+                className={[
+                  "mt-5 flex flex-col justify-between gap-4 rounded-2xl border p-5 sm:flex-row sm:items-center",
+                  queue.status === "ended"
+                    ? "border-accent/55 bg-accent-soft"
+                    : "border-border bg-surface/65",
+                ].join(" ")}
+              >
+                <div className="space-y-1">
+                  <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-accent">
+                    {queue.status === "ended"
+                      ? "Part finished · Keep your 2027 streak"
+                      : "Next step in your reading loop"}
+                  </p>
+                  <p className="font-story text-[21px] leading-snug text-ink">
+                    {savedCard
+                      ? "Memory Card saved. Want to revisit or test your recall?"
+                      : "Answer 2 spoken recall prompts to save a Memory Card."}
+                  </p>
+                </div>
+                <div className="flex shrink-0 flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleOpenRecall}
+                    className="inline-flex h-10 items-center justify-center rounded-full bg-accent px-5 text-xs font-semibold text-accent-ink transition-colors hover:bg-accent-hover cursor-pointer"
+                  >
+                    {savedCard ? "Redo Spoken Recall" : "Start Spoken Recall"}
+                  </button>
+                  {savedCard ? (
+                    <Link
+                      href="/cards"
+                      className="inline-flex h-10 items-center justify-center rounded-full border border-border-strong bg-paper px-4 text-xs font-medium text-ink transition-colors hover:border-ink/40"
+                    >
+                      View Cards
+                    </Link>
+                  ) : null}
+                </div>
+              </section>
+            ) : null}
           </div>
 
           <aside className={mobileView === "companion" ? "block" : "hidden lg:block lg:sticky lg:top-24"}>

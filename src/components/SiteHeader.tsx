@@ -37,6 +37,15 @@ function InteractIcon() {
   );
 }
 
+function CardsIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect width="14" height="18" x="5" y="3" rx="2" />
+      <path d="M9 8h6M9 12h6M9 16h4" />
+    </svg>
+  );
+}
+
 export function SiteHeader({ active }: SiteHeaderProps) {
   const pathname = usePathname();
 
@@ -94,16 +103,25 @@ export function SiteHeader({ active }: SiteHeaderProps) {
             <InteractIcon />
             <span>Interact</span>
           </Link>
+          <Link
+            href="/cards"
+            aria-current={active === "cards" ? "page" : undefined}
+            className={navItemClass(active === "cards")}
+          >
+            <CardsIcon />
+            <span>Memory Cards</span>
+          </Link>
         </nav>
 
         {/* Right: Primary MVP action, flush right */}
         <div className="flex shrink-0 items-center justify-end gap-2 justify-self-end">
           <Link
-            href="/listen"
+            href="/cards"
+            aria-label="Memory Cards"
             className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border-strong px-3 text-xs font-medium text-ink transition-colors hover:border-ink/40 hover:bg-white/5 md:hidden"
           >
-            <ListenIcon />
-            <span>Listen</span>
+            <CardsIcon />
+            <span>Cards</span>
           </Link>
           <Link
             href="/create"

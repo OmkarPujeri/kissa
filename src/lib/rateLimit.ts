@@ -10,27 +10,29 @@ export type RateLimitKind =
   | "preview"
   | "tts";
 
-// Per-visitor daily limits (by salted IP hash)
+// Per-visitor daily limits (by salted IP hash).
+// Sized so a visitor can upload and listen all the way through multiple full 60-line chapters
+// without hitting an artificial mid-chapter stop.
 const DAILY_LIMITS: Record<RateLimitKind, number> = {
-  ask: 10,
-  recall: 10,
-  ingest: 2,
-  scan: 2,
-  translate: 12,
-  preview: 25,
-  tts: 40,
+  ask: 40,
+  recall: 40,
+  ingest: 15,
+  scan: 10,
+  translate: 30,
+  preview: 60,
+  tts: 300,
 };
 
 // Global daily circuit breaker across ALL visitors combined.
-// Once hit, live AI pauses gracefully while all 14 pre-cached library books stay playable.
+// Once hit, live AI pauses gracefully while all pre-cached library books stay playable.
 const GLOBAL_DAILY_LIMITS: Record<RateLimitKind, number> = {
-  ingest: 25,
-  scan: 25,
-  ask: 120,
-  recall: 100,
-  translate: 40,
-  preview: 120,
-  tts: 150,
+  ingest: 120,
+  scan: 80,
+  ask: 400,
+  recall: 400,
+  translate: 200,
+  preview: 400,
+  tts: 2500,
 };
 
 const GLOBAL_IP_HASH = "__global__";
@@ -68,7 +70,7 @@ export interface RateLimitResult {
 }
 
 export function globalBreakerMessage(feature: string): string {
-  return `${feature} has reached today's live AI limit and is paused until tomorrow. All 14 pre-cached library books still play normally.`;
+  return `${feature} has reached today's live AI limit and is paused until tomorrow. All pre-cached library books still play normally.`;
 }
 
 export async function checkAndIncrementUsage(

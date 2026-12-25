@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" width="400" height="600" role="img" aria-label="The Jungle Book Mowgli's Brothers by RUDYARD KIPLING">
+  <defs>
+    <linearGradient id="bg-jungle-book" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0%" stop-color="#14352A"/>
+      <stop offset="100%" stop-color="#091B15"/>
+    </linearGradient>
+    <linearGradient id="spine-jungle-book" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0.38"/>
+      <stop offset="4%" stop-color="#ffffff" stop-opacity="0.14"/>
+      <stop offset="9%" stop-color="#000000" stop-opacity="0.14"/>
+      <stop offset="14%" stop-color="#000000" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="glow-jungle-book" cx="50%" cy="35%" r="55%">
+      <stop offset="0%" stop-color="#F4C95D" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#F4C95D" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Clothbound base -->
+  <rect width="400" height="600" fill="url(#bg-jungle-book)"/>
+  <rect width="400" height="600" fill="url(#glow-jungle-book)"/>
+  <rect width="400" height="600" fill="url(#spine-jungle-book)"/>
+
+  <!-- Outer & inner literary-press rules -->
+  <rect x="26" y="22" width="352" height="556" rx="3" fill="none" stroke="#F4C95D" stroke-width="1" opacity="0.42"/>
+  <rect x="33" y="29" width="338" height="542" rx="2" fill="none" stroke="#F4C95D" stroke-width="0.6" opacity="0.24"/>
+
+  <!-- Corner ornaments -->
+  <circle cx="33" cy="29" r="2.2" fill="#F4C95D" opacity="0.7"/>
+  <circle cx="371" cy="29" r="2.2" fill="#F4C95D" opacity="0.7"/>
+  <circle cx="33" cy="571" r="2.2" fill="#F4C95D" opacity="0.7"/>
+  <circle cx="371" cy="571" r="2.2" fill="#F4C95D" opacity="0.7"/>
+
+  <!-- Top series header -->
+  <text x="206" y="64" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" letter-spacing="2.2" fill="#F4C95D" opacity="0.88">ENGLISH CLASSIC · EXCERPT</text>
+  <line x1="78" y1="82" x2="334" y2="82" stroke="#F4C95D" stroke-width="0.8" opacity="0.35"/>
+
+  <!-- Emblem centerpiece -->
+  <g transform="translate(6, 0)">
+    <line x1="200" y1="166" x2="200" y2="270" stroke="#F4C95D" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M200 184 Q174 176 164 190 Q180 196 200 194" fill="none" stroke="#F4C95D" stroke-width="1.3"/>
+      <path d="M200 184 Q226 176 236 190 Q220 196 200 194" fill="none" stroke="#F4C95D" stroke-width="1.3"/>
+      <path d="M200 208 Q168 200 156 218 Q176 226 200 222" fill="none" stroke="#F4C95D" stroke-width="1.3"/>
+      <path d="M200 208 Q232 200 244 218 Q224 226 200 222" fill="none" stroke="#F4C95D" stroke-width="1.3"/>
+      <path d="M200 234 Q174 228 164 244 Q182 250 200 246" fill="none" stroke="#F4C95D" stroke-width="1.3"/>
+      <path d="M200 234 Q226 228 236 244 Q218 250 200 246" fill="none" stroke="#F4C95D" stroke-width="1.3"/>
+      <circle cx="200" cy="156" r="5" fill="#F4C95D"/>
+  </g>
+
+  <!-- Divider above title -->
+  <line x1="126" y1="300" x2="286" y2="300" stroke="#F4C95D" stroke-width="0.9" opacity="0.45"/>
+  <circle cx="206" cy="300" r="2.5" fill="#F4C95D" opacity="0.85"/>
+
+  <!-- Title & optional native script subtitle -->
+  <text x="206" y="366" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="31" font-weight="400" letter-spacing="-0.3" fill="#F6F0E4">The Jungle Book</text>
+  <text x="206" y="404" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="31" font-weight="400" letter-spacing="-0.3" fill="#F6F0E4">Mowgli's Brothers</text>
+  
+
+  <!-- Bottom author colophon -->
+  <line x1="78" y1="506" x2="334" y2="506" stroke="#F4C95D" stroke-width="0.8" opacity="0.35"/>
+  <text x="206" y="534" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="500" letter-spacing="2" fill="#F6F0E4" opacity="0.82">RUDYARD KIPLING</text>
+  <text x="206" y="556" text-anchor="middle" font-family="Georgia, serif" font-size="11" font-style="italic" fill="#F4C95D" opacity="0.65">kissa library</text>
+</svg>

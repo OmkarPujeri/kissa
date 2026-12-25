@@ -3,25 +3,125 @@
   "title": "The Jungle Book: Mowgli's Brothers",
   "language": "en-IN",
   "characters": [
-    { "id": "narrator", "name": "Narrator", "persona": "deep, unhurried jungle storyteller", "archetype": "narrator_en", "color": "ink" },
-    { "id": "father", "name": "Father Wolf", "persona": "steady, protective wolf father", "archetype": "warm_male", "color": "lion" },
-    { "id": "mother", "name": "Mother Wolf", "persona": "fierce, tender wolf mother", "archetype": "calm_female", "color": "rabbit" },
-    { "id": "shere", "name": "Shere Khan", "persona": "proud, lazy, dangerous tiger", "archetype": "bright_male", "color": "plum" }
+    {
+      "id": "narrator",
+      "name": "Narrator",
+      "persona": "deep, unhurried jungle storyteller",
+      "archetype": "narrator_en",
+      "color": "ink"
+    },
+    {
+      "id": "father",
+      "name": "Father Wolf",
+      "persona": "steady, protective wolf father",
+      "archetype": "warm_male",
+      "color": "lion"
+    },
+    {
+      "id": "mother",
+      "name": "Mother Wolf",
+      "persona": "fierce, tender wolf mother known as Raksha the Demon",
+      "archetype": "calm_female",
+      "color": "rabbit"
+    },
+    {
+      "id": "shere",
+      "name": "Shere Khan",
+      "persona": "proud, lame, dangerous tiger",
+      "archetype": "bright_male",
+      "color": "plum"
+    }
   ],
   "segments": [
-    { "idx": 0, "speaker_id": "narrator", "text": "It was seven o'clock of a very warm evening in the Seeonee hills when Father Wolf woke up from his day's rest. He scratched himself, yawned, and spread out his paws one after the other.", "pace": 0.98, "pause_after_ms": 420 },
-    { "idx": 1, "speaker_id": "father", "text": "It is time to hunt again. The moon is up and the pack will be restless tonight.", "pace": 0.96, "pause_after_ms": 400 },
-    { "idx": 2, "speaker_id": "mother", "text": "Listen. I hear something in the bushes near the cave mouth.", "pace": 0.98, "pause_after_ms": 380 },
-    { "idx": 3, "speaker_id": "narrator", "text": "Father Wolf dropped to the ground and crept toward the opening. A small, naked boy was sitting there, laughing and reaching for the warm fur of the wolf cubs.", "pace": 1.0, "pause_after_ms": 420 },
-    { "idx": 4, "speaker_id": "mother", "text": "He is a man-cub. I have never seen one so small and so unafraid.", "pace": 1.0, "pause_after_ms": 380 },
-    { "idx": 5, "speaker_id": "father", "text": "He has no fear of us. Perhaps the jungle sent him to us for a reason.", "pace": 0.96, "pause_after_ms": 400 },
-    { "idx": 6, "speaker_id": "narrator", "text": "Then a low growl rolled across the rocks. Shere Khan the tiger had followed the scent of the man-cub and was waiting outside the cave.", "pace": 0.94, "pause_after_ms": 450 },
-    { "idx": 7, "speaker_id": "shere", "text": "Give me the man-cub. He is mine. The jungle knows that a tiger does not ask twice.", "pace": 0.9, "pause_after_ms": 480 },
-    { "idx": 8, "speaker_id": "mother", "text": "He is ours now. The man-cub has eaten with our cubs, and a wolf does not surrender her family to a tiger.", "pace": 1.02, "pause_after_ms": 420 },
-    { "idx": 9, "speaker_id": "narrator", "text": "Shere Khan snarled and backed into the dark. The wolves named the boy Mowgli, and the jungle began to learn his name.", "pace": 0.98, "pause_after_ms": 480 }
+    {
+      "idx": 0,
+      "speaker_id": "narrator",
+      "text": "It was seven o'clock of a very warm evening in the Seeonee hills when Father Wolf woke up from his day's rest, scratched himself, yawned, and spread out his paws one after the other.",
+      "pace": 0.98,
+      "pause_after_ms": 420
+    },
+    {
+      "idx": 1,
+      "speaker_id": "father",
+      "text": "Augrh! It is time to hunt again. Listen! Something is coming uphill, get ready!",
+      "pace": 0.98,
+      "pause_after_ms": 400
+    },
+    {
+      "idx": 2,
+      "speaker_id": "narrator",
+      "text": "The bushes rustled a little in the thicket, and Father Wolf dropped with his haunches under him, ready for his leap. Directly in front of him stood a naked brown baby who could just walk.",
+      "pace": 0.99,
+      "pause_after_ms": 420
+    },
+    {
+      "idx": 3,
+      "speaker_id": "father",
+      "text": "Man! A man's cub. Look!",
+      "pace": 1.0,
+      "pause_after_ms": 380
+    },
+    {
+      "idx": 4,
+      "speaker_id": "mother",
+      "text": "Is that a man's cub? I have never seen one. Bring it here. How little! How naked, and how bold!",
+      "pace": 1.0,
+      "pause_after_ms": 400
+    },
+    {
+      "idx": 5,
+      "speaker_id": "narrator",
+      "text": "The baby was pushing his way between the cubs to get close to the warm hide. Then the moonlight was blocked out of the mouth of the cave, for Shere Khan's great square head and shoulders were thrust into the entrance.",
+      "pace": 0.95,
+      "pause_after_ms": 450
+    },
+    {
+      "idx": 6,
+      "speaker_id": "shere",
+      "text": "A man's cub went this way. Its parents have run off. Give it to me!",
+      "pace": 0.9,
+      "pause_after_ms": 460
+    },
+    {
+      "idx": 7,
+      "speaker_id": "father",
+      "text": "The Wolves are a free people. They take orders from the Head of the Pack, and not from any striped cattle-killer. The man's cub is ours, to kill if we choose.",
+      "pace": 0.96,
+      "pause_after_ms": 440
+    },
+    {
+      "idx": 8,
+      "speaker_id": "mother",
+      "text": "The man's cub is mine, Lungri, mine to me! He shall not be killed. He shall live to run with the Pack and to hunt with the Pack! Now go!",
+      "pace": 1.02,
+      "pause_after_ms": 440
+    },
+    {
+      "idx": 9,
+      "speaker_id": "narrator",
+      "text": "Shere Khan backed out of the cave-mouth growling, knowing he could not face Mother Wolf in her own den. And Mother Wolf named the little frog Mowgli.",
+      "pace": 0.97,
+      "pause_after_ms": 480
+    }
   ],
   "recall_questions": [
-    { "position": 0, "question": "Where did Father Wolf and Mother Wolf find the man-cub, and how did they react?", "key_points": ["They found a small naked boy at the mouth of their cave.", "He was laughing and unafraid of the wolf cubs.", "Mother Wolf declared that he was now part of their family."] },
-    { "position": 1, "question": "Why did Shere Khan come to the cave, and how did Mother Wolf answer him?", "key_points": ["Shere Khan followed the man-cub's scent and demanded him.", "Mother Wolf refused to hand him over.", "She said a wolf does not surrender her family to a tiger."] }
+    {
+      "position": 0,
+      "question": "What happened when the man-cub wandered into Father and Mother Wolf's cave?",
+      "key_points": [
+        "Father Wolf was ready to leap, but stopped when he saw a tiny naked baby.",
+        "Mother Wolf was amazed at how little, naked, and bold he was.",
+        "The baby pushed his way between the wolf cubs to get close to the warm hide."
+      ]
+    },
+    {
+      "position": 1,
+      "question": "How did Father Wolf and Mother Wolf answer Shere Khan when he demanded the man-cub?",
+      "key_points": [
+        "Father Wolf said the Wolves are a free people who do not take orders from Shere Khan.",
+        "Mother Wolf declared the man-cub was hers and would live to run and hunt with the Pack.",
+        "Shere Khan backed out growling, and Mother Wolf named the boy Mowgli."
+      ]
+    }
   ]
 }

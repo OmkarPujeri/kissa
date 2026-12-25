@@ -4,28 +4,32 @@ import { BookCard, type LibraryBook } from "@/components/BookCard";
 import { ContinueListeningBar } from "@/components/ContinueListeningBar";
 import { HeroStage } from "@/components/HeroStage";
 import { KissaMark } from "@/components/KissaMark";
+import { ReadingLoopWidget } from "@/components/ReadingLoopWidget";
 import { SiteHeader } from "@/components/SiteHeader";
 import { CATALOG } from "@/lib/catalog";
 import { listDemoStories } from "@/lib/stories";
 
-const PILLARS = [
+const LOOP_STEPS = [
   {
-    title: "Create in 4 languages",
-    body: "Upload a PDF, snap a page, or paste text. Cast every speaker in English, Hindi, Hinglish, or Marathi.",
-    href: "/create",
-    cta: "Open Studio",
-  },
-  {
-    title: "Listen to full casts",
-    body: "Every character holds a distinct Sarvam Bulbul voice so dialogue sounds like a real performance.",
+    step: "01",
+    title: "Listen in bite-sized parts",
+    body: "Drop any PDF or pick a book. Kissa splits long books into parts and performs every character in English, Hindi, Hinglish, or Marathi.",
     href: "/listen",
-    cta: "Browse Library",
+    cta: "Start a 3-min part",
   },
   {
-    title: "Interact without spoilers",
-    body: "Pause any paragraph to ask characters questions by voice and save Chapter Memory Cards.",
+    step: "02",
+    title: "Answer a spoken recall",
+    body: "Pause anytime for spoiler-free Q&A, then finish each part with 2 spoken recall prompts. No scores, just gentle feedback on what stuck.",
     href: "/interact",
-    cta: "See How It Works",
+    cta: "See recall & Q&A",
+  },
+  {
+    step: "03",
+    title: "Keep your 2027 streak",
+    body: "Every recall saves a shareable Memory Card with Flashback Quiz mode and moves your 2027 reading goal forward one book at a time.",
+    href: "/cards",
+    cta: "Open Memory Cards",
   },
 ];
 
@@ -42,6 +46,8 @@ async function HomeContent() {
         title: entry.title,
         author: entry.author,
         category: entry.category,
+        edition: entry.edition,
+        editionLabel: entry.editionLabel,
         cover: entry.cover,
         coverImage: entry.coverImage,
         blurb: entry.blurb,
@@ -59,7 +65,7 @@ async function HomeContent() {
     "alice-wonderland",
     "idgah",
     "shyamchi-aai",
-    "sherlock-bohemia",
+    "usne-kaha-tha",
     "pride-and-prejudice",
   ];
   const previewBooks = featuredSlugs
@@ -68,50 +74,53 @@ async function HomeContent() {
 
   return (
     <>
-      {/* 1. Above-the-Fold Apple-style Asymmetric Hero: Pitch + Live Interactive Transformation Stage */}
+      {/* 1. Hero focused on Read More Books: Listen -> Spoken Recall -> 2027 Streak */}
       <section
         id="top"
         className="mx-auto w-full max-w-6xl px-4 pb-12 pt-8 sm:px-8 sm:pb-16 sm:pt-12"
       >
         <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-10">
           <div className="space-y-6 lg:col-span-5">
-            <h1 className="hero-enter font-story text-[44px] leading-[1.01] tracking-[-0.025em] text-ink sm:text-[56px] lg:text-[60px]">
-              Turn any book into a full-cast audiobook.
+            <span className="hero-enter inline-flex items-center gap-2 rounded-full border border-accent/35 bg-accent-soft px-3 py-1 font-mono text-[10.5px] font-semibold uppercase tracking-[0.08em] text-accent">
+              Read More Books · 2027 Habit Loop
+            </span>
+
+            <h1 className="hero-enter font-story text-[42px] leading-[1.02] tracking-[-0.025em] text-ink sm:text-[54px] lg:text-[56px]">
+              Finish more books, and actually remember them.
             </h1>
 
             <p className="hero-enter-delay-1 max-w-[44ch] text-[16px] leading-[1.65] text-muted sm:text-[17px]">
-              Drop a PDF or paste a chapter. Kissa casts every character in English, Hindi,
-              Hinglish, or Marathi, and lets you pause anytime to talk to the story without
-              spoilers.
+              Listen to full-cast parts in English, Hindi, Hinglish, or Marathi, answer a 30-second
+              spoken recall at the end, and build your Memory Cards and 2027 reading streak.
             </p>
 
             <div className="hero-enter-delay-2 flex flex-wrap items-center gap-3 pt-1">
               <Link
-                href="/create"
+                href="/listen"
                 className="inline-flex h-11 items-center justify-center rounded-full bg-accent px-6 text-[14.5px] font-semibold text-accent-ink transition-colors hover:bg-accent-hover"
               >
-                Convert Your Book
+                Start Listening
               </Link>
               <Link
-                href="/listen"
+                href="/create"
                 className="inline-flex h-11 items-center justify-center rounded-full border border-border-strong bg-surface/65 px-6 text-[14.5px] font-medium text-ink transition-colors hover:border-ink/40 hover:bg-surface"
               >
-                Browse Library
+                Upload a Book PDF
               </Link>
             </div>
 
             <div className="hero-enter-delay-2 grid grid-cols-3 divide-x divide-border border-t border-border pt-5">
               <div className="pr-3">
-                <p className="font-story text-[22px] leading-none text-ink">4</p>
-                <p className="mt-1 text-[12px] text-muted">Indian &amp; English languages</p>
+                <p className="font-story text-[22px] leading-none text-ink">Listen</p>
+                <p className="mt-1 text-[12px] text-muted">Multi-voice parts in 4 languages</p>
               </div>
               <div className="px-3">
-                <p className="font-story text-[22px] leading-none text-ink">Full cast</p>
-                <p className="mt-1 text-[12px] text-muted">Distinct character voices</p>
+                <p className="font-story text-[22px] leading-none text-ink">Recall</p>
+                <p className="mt-1 text-[12px] text-muted">Spoken memory checks</p>
               </div>
               <div className="pl-3">
-                <p className="font-story text-[22px] leading-none text-ink">0 spoilers</p>
-                <p className="mt-1 text-[12px] text-muted">Live voice Q&amp;A</p>
+                <p className="font-story text-[22px] leading-none text-ink">Retain</p>
+                <p className="mt-1 text-[12px] text-muted">Memory Cards &amp; 2027 streak</p>
               </div>
             </div>
           </div>
@@ -122,19 +131,22 @@ async function HomeContent() {
         </div>
       </section>
 
-      {/* 2. Precision 3-Pillar Hairline Band (Zero wasted space, crisp dividers) */}
-      <section aria-label="Core capabilities" className="border-y border-border bg-surface/40">
+      {/* 2. The 3-Step Retention Loop Band */}
+      <section aria-label="How Kissa helps you read and remember more books" className="border-y border-border bg-surface/40">
         <div className="mx-auto grid w-full max-w-6xl divide-y divide-border px-4 sm:px-8 md:grid-cols-3 md:divide-x md:divide-y-0">
-          {PILLARS.map((item, idx) => (
+          {LOOP_STEPS.map((item, idx) => (
             <div
-              key={item.title}
+              key={item.step}
               className={[
                 "flex flex-col justify-between gap-3 py-6 md:py-7",
                 idx === 0 ? "md:pr-7" : idx === 1 ? "md:px-7" : "md:pl-7",
               ].join(" ")}
             >
               <div>
-                <h2 className="font-story text-[23px] leading-tight text-ink">{item.title}</h2>
+                <span className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.1em] text-accent">
+                  Step {item.step}
+                </span>
+                <h2 className="mt-1 font-story text-[23px] leading-tight text-ink">{item.title}</h2>
                 <p className="mt-1.5 text-[14.5px] leading-[1.6] text-muted">{item.body}</p>
               </div>
               <Link
@@ -149,39 +161,42 @@ async function HomeContent() {
         </div>
       </section>
 
-      {/* 3. Compact Listen Preview Strip */}
+      {/* 3. Live 2027 Reading Goal, Streak & Memory Cards + Library Preview */}
       <section
         aria-labelledby="listen-preview-heading"
-        className="mx-auto w-full max-w-6xl space-y-8 px-4 py-12 sm:px-8 sm:py-14"
+        className="mx-auto w-full max-w-6xl space-y-8 px-4 py-10 sm:px-8 sm:py-12"
       >
+        <ReadingLoopWidget />
+
         <ContinueListeningBar />
 
         <div>
           <div className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-          <div>
-            <h2
-              id="listen-preview-heading"
-              className="font-story text-[32px] leading-[1.06] tracking-[-0.02em] text-ink sm:text-[38px]"
+            <div>
+              <h2
+                id="listen-preview-heading"
+                className="font-story text-[32px] leading-[1.06] tracking-[-0.02em] text-ink sm:text-[38px]"
+              >
+                Pick a 3-minute part and try the loop.
+              </h2>
+              <p className="mt-1.5 text-[15px] text-muted">
+                Real public-domain excerpts and clearly labelled adaptations across English, Hindi,
+                Marathi, and Hinglish.
+              </p>
+            </div>
+            <Link
+              href="/listen"
+              className="inline-flex h-10 shrink-0 items-center justify-center rounded-full border border-border-strong px-5 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
             >
-              Or start listening right away.
-            </h2>
-            <p className="mt-1.5 text-[15px] text-muted">
-              Full-cast editions ready to play across English, Hindi, Marathi, and Hinglish.
-            </p>
+              View all {books.length} books →
+            </Link>
           </div>
-          <Link
-            href="/listen"
-            className="inline-flex h-10 shrink-0 items-center justify-center rounded-full border border-border-strong px-5 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-          >
-            View all {books.length} books →
-          </Link>
-        </div>
 
-        <div className="no-scrollbar -mx-4 flex snap-x gap-5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-5 sm:overflow-visible sm:px-0 lg:grid-cols-5">
-          {previewBooks.map((book) => (
-            <BookCard key={book.id} book={book} />
-          ))}
-        </div>
+          <div className="no-scrollbar -mx-4 flex snap-x gap-5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-5 sm:overflow-visible sm:px-0 lg:grid-cols-5">
+            {previewBooks.map((book) => (
+              <BookCard key={book.id} book={book} />
+            ))}
+          </div>
         </div>
       </section>
     </>

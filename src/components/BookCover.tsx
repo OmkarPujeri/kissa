@@ -5,6 +5,7 @@ export interface BookCoverProps {
   title: string;
   author: string;
   tag?: string;
+  editionBadge?: string;
   priority?: boolean;
   showTitleOverlay?: boolean;
 }
@@ -14,9 +15,12 @@ export function BookCover({
   title,
   author,
   tag,
+  editionBadge,
   priority = false,
   showTitleOverlay = false,
 }: BookCoverProps) {
+  const isSvg = src.endsWith(".svg");
+
   return (
     <div
       className="relative aspect-[2/3] w-full overflow-hidden rounded-[10px] bg-surface select-none"
@@ -26,6 +30,7 @@ export function BookCover({
         src={src}
         alt={`${title} by ${author}`}
         fill
+        unoptimized={isSvg}
         priority={priority}
         sizes="(max-width: 640px) 170px, (max-width: 1024px) 200px, 220px"
         className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
@@ -44,6 +49,12 @@ export function BookCover({
       {tag ? (
         <span className="absolute right-2.5 top-2.5 rounded-full bg-paper/85 px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.07em] text-ink backdrop-blur-sm ring-1 ring-white/15">
           {tag}
+        </span>
+      ) : null}
+
+      {editionBadge ? (
+        <span className="absolute left-2.5 top-2.5 rounded-full bg-paper/85 px-2 py-0.5 font-mono text-[9.5px] font-medium uppercase tracking-[0.06em] text-accent backdrop-blur-sm ring-1 ring-accent/35">
+          {editionBadge}
         </span>
       ) : null}
 

@@ -21,6 +21,7 @@ async function StoryLoader({ params }: { params: Promise<{ id: string }> }) {
       story={story}
       author={catalog?.author}
       coverImage={catalog?.coverImage}
+      editionLabel={catalog?.editionLabel}
     />
   );
 }

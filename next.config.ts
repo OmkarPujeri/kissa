@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Keep the mobile player clear of the idle development badge.
+  devIndicators: false,
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

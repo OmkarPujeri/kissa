@@ -57,3 +57,6 @@ CLAUDE.md
 CLAUDE_CODE_PROMPT.md
 sarvam_hackathon_winning_blueprint.md
 /docs/
+
+/test-results/
+/playwright-report/

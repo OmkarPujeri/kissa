@@ -32,6 +32,7 @@ The film uses Kissa’s four sample recordings and an excerpt from Alice’s rep
 | --- | --- |
 | Bring your own chapter | [Create](https://kissa-sarvam.vercel.app/create) accepts a PDF or page photo up to 10 MB, or up to 48,000 characters of text. Kissa splits longer works into parts and keeps the cast consistent as you open each part. |
 | Listen to a full cast | Pick from [13 library titles](https://kissa-sarvam.vercel.app/listen). Follow the highlighted text, tap a line to play it or change language mid-chapter. A shared link preserves the line and language. |
+| Direct a line | Open **Reader settings → Performance**. Compare **Original** and **Expressive** with **Preview line**. Choose a delivery for the current line or select **Auto** to restore the suggested reading. The browser saves these choices per chapter. |
 | Make the reader yours | Choose Paper, Dark or E-ink. Add rain, a fireplace, night sounds or library ambience. Preview a character’s voice and set their pace from 0.85× to 1.25×. |
 | Return to a passage | Use the ribbon to bookmark your place or select words to highlight them. **Saved** shows your bookmark and highlights for the current language. **Catch me up** recaps the story so far. |
 | Review what you remember | Speak or type your answers. A Memory Card records what you remembered and missed. Successful reviews progress through one, three and seven days before mastery. |
@@ -61,12 +62,22 @@ flowchart LR
 
 The [language settings](./src/lib/languages.ts) use `en-IN`, `hi-IN`, `mr-IN` and `hinglish`. Hinglish combines Devanagari and Latin text and uses `hi-IN` for speech synthesis.
 
+### Character performance
+
+New chapters start in **Expressive**. The scripting model reads the scene, chooses a role for each character and assigns each line one of ten deliveries. Kissa carries the last three lines into the next scripting request for context. The chapter stores these directions in the existing `stories.characters` JSON field. Each new part inherits the cast and gets fresh line directions.
+
+The [voice catalog](./src/lib/voices.ts) maps roles to Bulbul V4 Flash personas. [Delivery settings](./src/lib/performance.ts) adjust pace, pitch, loudness, sampling temperature and the pause after each line. Only the spoken words and supported parameters go to [Sarvam](https://docs.sarvam.ai/api-reference/text-to-speech/convert). The result depends on the voice and language. These controls cannot guarantee a particular accent or acting style.
+
+All 13 demos have [line directions](./src/lib/demoDirection.ts). *Idgah*, *Alice’s Adventures in Wonderland* and *Pride and Prejudice* include complete Expressive recordings in their original languages and use them by default. Other existing books start in **Original**. Uncached readings, translations and custom previews require live generation and can use Sarvam credits.
+
+To compare the two readings, start at line 9 of *Idgah* or line 3 of *Pride and Prejudice*. If a reading fails and an original recording exists in the current language, choose **Play original** to resume from that line. The player tells you if it will reset custom voices and pace. Your delivery choices remain available when you return to **Expressive**.
+
 ### Storage, privacy and usage
 
 - **Chapter links are shareable.** Anyone with the link can read the generated chapter. Audio files are served from a public bucket. Avoid uploading sensitive material.
 - **On this device**, the browser keeps listening progress, saved links, highlights, bookmarks, ungenerated parts and Memory Cards. Clearing site data removes them.
 - **On the server**, Kissa sends documents and voice input to Sarvam for processing. It stores generated chapters and translations in Postgres and synthesized audio in Storage. The app does not save the original uploads or microphone recordings.
-- **Access and costs.** The [schema](./supabase/schema.sql) enables row-level security on all six tables. Server routes use the service role. [Usage limits](./src/lib/rateLimit.ts) apply per visitor and across the app. The [audio cache](./src/lib/audioCache.ts) reuses clips with the same model, speaker, language, pace and text.
+- **Access and costs.** The [schema](./supabase/schema.sql) enables row-level security on all six tables. Server routes use the service role. [Usage limits](./src/lib/rateLimit.ts) apply per visitor and across the app. The [audio cache](./src/lib/audioCache.ts) preserves the original keys for model, speaker, language, pace and text. Expressive keys also include pitch, loudness and temperature. Pauses happen in the player and do not require new audio.
 
 ## Run locally
 
@@ -118,12 +129,15 @@ Open [localhost:3000](http://localhost:3000). The [health endpoint](http://local
 ```bash
 npm run typecheck
 npm run lint
+npm run test:performance
 npm run build
 npx playwright install chromium
 npm run test:ui
 ```
 
-The [browser tests](./tests/reader.spec.ts) use the seeded Alice chapter and simulate generation, character replies and grading. They run on desktop and phone layouts. Use `PLAYWRIGHT_CHANNEL=chrome npm run test:ui` with installed Chrome, or set `KISSA_TEST_URL` to test an existing server.
+The [performance tests](./tests/performance.unit.ts) run offline and check scripting, casting, caching and bundled files. The [browser tests](./tests/reader.spec.ts) use the seeded Alice and Idgah chapters and simulate generation, character replies and grading. They run on desktop and phone layouts. Use `PLAYWRIGHT_CHANNEL=chrome npm run test:ui` with installed Chrome, or set `KISSA_TEST_URL` to test an existing server.
+
+Run `npx tsx scripts/render-performances.ts` to count planned speech requests without generating audio.
 
 These optional commands make live requests and can use Sarvam credits.
 
@@ -131,6 +145,7 @@ These optional commands make live requests and can use Sarvam credits.
 | --- | --- |
 | `npm run smoke` | Check chat, speech synthesis and transcription end to end |
 | `npm run prewarm:translations` | Cache translations for selected demo stories |
+| `npx tsx --env-file=.env.local scripts/render-performances.ts --render` | Generate missing featured recordings, replace the four-language home samples and refresh the local audio manifest |
 | `npx tsx scripts/test-spoilers.ts --yes` | Run spoiler checks against two demo stories |
 
 ## Project files

@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { separateNarration, splitPassage } from "@/lib/dialogue";
 import { getSupabaseAdmin } from "@/lib/db";
+import { inferDelivery, type Delivery, type RecordedCharacter } from "@/lib/performance";
 import { buildIngestMessages } from "@/lib/prompts";
 import {
   checkAndIncrementUsage,
@@ -12,6 +14,8 @@ import { chatCompletion } from "@/lib/sarvam/llm";
 import {
   ArchetypeSchema,
   CharacterSchema,
+  DeliverySchema,
+  VoiceRoleSchema,
   LanguageCodeSchema,
   type Character,
   type CharacterColor,
@@ -41,6 +45,7 @@ const GeneratedScriptSchema = z.object({
         name: z.string().trim().min(1).max(60),
         persona: z.string().trim().min(1).max(240),
         archetype: ArchetypeSchema.catch("warm_male"),
+        role: VoiceRoleSchema.optional().catch(undefined),
       }),
     )
     .min(1)
@@ -50,11 +55,12 @@ const GeneratedScriptSchema = z.object({
       z.object({
         speaker_id: z.string().trim().min(1),
         text: z.string().trim().min(1).max(600),
+        delivery: DeliverySchema.optional().catch(undefined),
         pace: z.number().min(0.8).max(1.25).catch(1.0),
         pause_after_ms: z.number().int().min(200).max(1500).catch(420),
       }),
     )
-    .min(2)
+    .min(1)
     .max(80),
   recall_questions: z
     .array(
@@ -66,46 +72,6 @@ const GeneratedScriptSchema = z.object({
     .max(3)
     .default([]),
 });
-
-function splitChunks(text: string, maxLen = 1200): string[] {
-  if (text.length <= maxLen) return [text];
-  const paragraphs = text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
-  const chunks: string[] = [];
-  let current = "";
-  for (const para of paragraphs) {
-    if (current && current.length + para.length + 2 > maxLen) {
-      chunks.push(current);
-      current = para;
-    } else {
-      current = current ? `${current}\n\n${para}` : para;
-    }
-  }
-  if (current) chunks.push(current);
-  return chunks.length > 0 ? chunks : [text.slice(0, maxLen)];
-}
-
-function splitLongLine(text: string, limit = 260): string[] {
-  const clean = text.replaceAll("—", ", ").trim();
-  if (clean.length <= limit) return [clean];
-  const parts: string[] = [];
-  let remaining = clean;
-  while (remaining.length > limit) {
-    const windowText = remaining.slice(0, limit);
-    const lastStop = Math.max(
-      windowText.lastIndexOf(". "),
-      windowText.lastIndexOf("। "),
-      windowText.lastIndexOf("? "),
-      windowText.lastIndexOf("! "),
-      windowText.lastIndexOf(", "),
-      windowText.lastIndexOf(" "),
-    );
-    const cut = lastStop > 80 ? lastStop + 1 : limit;
-    parts.push(remaining.slice(0, cut).trim());
-    remaining = remaining.slice(cut).trim();
-  }
-  if (remaining) parts.push(remaining);
-  return parts.filter(Boolean);
-}
 
 function sanitizeId(raw: string): string {
   const id = raw.toLowerCase().replace(/[^a-z0-9_-]+/g, "_").replace(/^_+|_+$/g, "");
@@ -176,7 +142,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    const chunks = splitChunks(parsed.data.text);
+    const chunks = splitPassage(parsed.data.text, 1200);
     const charMap = new Map<string, Character>();
     // Preserve the exact cast across multi-part books so every recurring speaker keeps their voice and color.
     if (parsed.data.knownCharacters && parsed.data.knownCharacters.length > 0) {
@@ -185,10 +151,11 @@ export async function POST(req: Request) {
         charMap.set(id, { ...known, id });
       }
     }
-    const maxCastSize = charMap.size > 0 ? Math.max(6, charMap.size + 2) : 4;
+    const maxCastSize = 6;
     const rawSegments: Array<{
       speaker_id: string;
       text: string;
+      delivery: Delivery;
       pace: number;
       pause_after_ms: number;
     }> = [];
@@ -200,10 +167,11 @@ export async function POST(req: Request) {
       const isLast = cIdx === chunks.length - 1;
       const messages = buildIngestMessages({
         text: chunks[cIdx],
-        languageHint: parsed.data.language,
+        languageHint: cIdx === 0 ? parsed.data.language : finalLang,
         titleHint: parsed.data.title,
         knownCharacters: Array.from(charMap.values()),
         includeRecall: isLast,
+        previousLines: rawSegments.slice(-3).map((s) => `${s.speaker_id}: ${s.text}`).join("\n"),
       });
 
       let script: z.infer<typeof GeneratedScriptSchema> | null = null;
@@ -231,7 +199,7 @@ export async function POST(req: Request) {
       for (const ch of script.characters) {
         const id = sanitizeId(ch.id);
         if (charMap.has(id)) continue;
-        if (charMap.size >= maxCastSize && id !== "narrator") continue;
+        if (id !== "narrator" && charMap.size >= maxCastSize - (charMap.has("narrator") ? 0 : 1)) continue;
         const nonNarratorCount = Array.from(charMap.values()).filter((x) => x.id !== "narrator").length;
         const color: CharacterColor = id === "narrator" ? "ink" : palette[nonNarratorCount % palette.length];
         charMap.set(id, {
@@ -239,6 +207,7 @@ export async function POST(req: Request) {
           name: ch.name.replaceAll("—", ", "),
           persona: ch.persona.replaceAll("—", ", "),
           archetype: id === "narrator" ? (finalLang === "en-IN" ? "narrator_en" : "narrator_hi") : ch.archetype,
+          role: id === "narrator" ? "storyteller" : ch.role,
           color,
         });
       }
@@ -248,20 +217,24 @@ export async function POST(req: Request) {
           id: "narrator",
           name: "Narrator",
           persona: "clear, warm storyteller",
+          role: "storyteller",
           archetype: finalLang === "en-IN" ? "narrator_en" : "narrator_hi",
           color: "ink",
         });
       }
 
-      for (const seg of script.segments) {
+      const lines = script.segments.flatMap((line) => separateNarration(chunks[cIdx], line));
+      for (const seg of lines) {
         const sid = sanitizeId(seg.speaker_id);
         const speakerId = charMap.has(sid) ? sid : "narrator";
-        for (const piece of splitLongLine(seg.text, 260)) {
+        const pieces = splitPassage(seg.text.replaceAll("—", ", "), 260);
+        for (const [i, piece] of pieces.entries()) {
           rawSegments.push({
             speaker_id: speakerId,
             text: piece,
             pace: seg.pace,
-            pause_after_ms: seg.pause_after_ms,
+            delivery: seg.delivery ?? inferDelivery(piece),
+            pause_after_ms: i === pieces.length - 1 ? seg.pause_after_ms : 210,
           });
         }
       }
@@ -275,11 +248,17 @@ export async function POST(req: Request) {
     }
 
     const characters = Array.from(charMap.values());
-    const finalSegments = rawSegments.slice(0, 60);
-    if (finalSegments.length === 0) {
+    if (rawSegments.length === 0) {
       throw new Error("Generated script had no playable segments.");
     }
 
+    // The chapter owns its readings. Multipart clients receive only the reusable cast.
+    const recordedCast: RecordedCharacter[] = characters.map((character) => ({
+      ...character,
+      readings: Object.fromEntries(rawSegments.flatMap((segment, idx) =>
+        segment.speaker_id === character.id ? [[idx, segment.delivery]] : [],
+      )),
+    }));
     const supabase = getSupabaseAdmin();
     const { data: storyRow, error: storyErr } = await supabase
       .from("stories")
@@ -287,7 +266,7 @@ export async function POST(req: Request) {
         title: finalTitle,
         language: finalLang,
         is_demo: false,
-        characters,
+        characters: recordedCast,
       })
       .select("id")
       .single();
@@ -296,7 +275,7 @@ export async function POST(req: Request) {
     const storyId = (storyRow as { id: string }).id;
 
     const { error: segErr } = await supabase.from("segments").insert(
-      finalSegments.map((seg, idx) => ({
+      rawSegments.map((seg, idx) => ({
         story_id: storyId,
         idx,
         speaker_id: seg.speaker_id,
@@ -324,7 +303,7 @@ export async function POST(req: Request) {
       storyId,
       title: finalTitle,
       language: finalLang,
-      segmentCount: finalSegments.length,
+      segmentCount: rawSegments.length,
       characterNames: characters.map((c) => c.name),
       characters,
     });

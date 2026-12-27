@@ -13,7 +13,7 @@ import { chatCompletion } from "@/lib/sarvam/llm";
 import { transcribeAudio } from "@/lib/sarvam/stt";
 import { synthesizeSpeech } from "@/lib/sarvam/tts";
 import { LanguageCodeSchema, type Character, type LanguageCode } from "@/lib/schema";
-import { resolveVoice } from "@/lib/voices";
+import { isAllowedVoice, resolveVoice } from "@/lib/voices";
 
 export const maxDuration = 60;
 
@@ -22,6 +22,7 @@ const ALLOWED_AUDIO_PREFIXES = ["audio/", "video/mp4", "video/webm"];
 
 const RecallFieldsSchema = z.object({
   questionId: z.uuid(),
+  speaker: z.string().max(64).refine(isAllowedVoice).optional(),
   language: LanguageCodeSchema.optional(),
   text: z.string().trim().min(1).max(1000).optional(),
 });
@@ -90,6 +91,7 @@ export async function POST(req: Request) {
   const rawText = formData.get("text");
   const parsed = RecallFieldsSchema.safeParse({
     questionId: formData.get("questionId"),
+    speaker: formData.get("speaker") ?? undefined,
     language: formData.get("language") ?? undefined,
     text: typeof rawText === "string" && rawText.trim().length > 0 ? rawText : undefined,
   });
@@ -226,7 +228,7 @@ export async function POST(req: Request) {
     const tTts = Date.now();
     const narrator =
       story.characters.find((c) => c.id === "narrator") ?? story.characters[0];
-    const speaker = resolveVoice(narrator, language);
+    const speaker = parsed.data.speaker ?? resolveVoice(narrator, language);
     const speech = await synthesizeSpeech({
       text: cleanReply,
       languageCode: toSarvamLanguageCode(language),

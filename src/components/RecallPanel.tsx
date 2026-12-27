@@ -139,6 +139,7 @@ export function RecallPanel({
 
       const form = new FormData();
       form.append("questionId", currentQuestion.id);
+      form.append("language", language);
       if (input.audio) {
         const ext = input.audio.type.includes("mp4") ? "mp4" : "webm";
         form.append("audio", input.audio, `recall.${ext}`);
@@ -190,7 +191,7 @@ export function RecallPanel({
         setErrorMessage("Could not reach the server. Check your connection and try again.");
       }
     },
-    [currentQuestion, ensureAudio, questionIndex, stopAudio],
+    [currentQuestion, ensureAudio, language, questionIndex, stopAudio],
   );
 
   const handleStartSpeaking = useCallback(async () => {
@@ -209,7 +210,9 @@ export function RecallPanel({
     const blob = await recorder.stop();
     if (!blob || blob.size === 0) {
       setPhase("error");
-      setErrorMessage("No audio was captured. Speak after tapping Start speaking, or type what you remember.");
+      setErrorMessage(
+        "No audio was captured. Speak after tapping Start speaking, or type what you remember.",
+      );
       return;
     }
     void submitAnswer({ audio: blob });
@@ -299,9 +302,7 @@ export function RecallPanel({
         <h2 id={titleId} className="font-story text-[26px] leading-none text-ink">
           Chapter Recall
         </h2>
-        <p className="mt-1.5 text-sm text-muted">
-          Answer two short questions to save a Memory Card. No score.
-        </p>
+        <p className="mt-1.5 text-sm text-muted">Speak or type your answers to save a memory card.</p>
       </div>
 
       <div className="space-y-4 p-4 sm:p-5">
@@ -333,7 +334,17 @@ export function RecallPanel({
                       onClick={() => void handleStartSpeaking()}
                       className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-md bg-accent text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-hover cursor-pointer"
                     >
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <svg
+                        width="15"
+                        height="15"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
                         <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
                         <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
                         <line x1="12" x2="12" y1="19" y2="22" />
@@ -354,6 +365,7 @@ export function RecallPanel({
                   <div className="flex items-center gap-2">
                     <input
                       ref={inputRef}
+                      maxLength={1000}
                       id={inputId}
                       type="text"
                       autoComplete="off"
@@ -418,7 +430,9 @@ export function RecallPanel({
                   <span className="h-2 w-2 animate-pulse rounded-full bg-accent" aria-hidden="true" />
                   Checking your recall...
                 </p>
-                <p className="mt-1 text-xs text-muted">Matching your answer against the story key points.</p>
+                <p className="mt-1 text-xs text-muted">
+                  Matching your answer against the story key points.
+                </p>
               </div>
             ) : null}
 
@@ -439,7 +453,13 @@ export function RecallPanel({
                       onClick={handleReplayFeedback}
                       className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-md border border-border-strong bg-surface px-3 text-xs font-semibold text-ink transition-colors hover:bg-paper-elevated cursor-pointer"
                     >
-                      <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <svg
+                        width="10"
+                        height="10"
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                        aria-hidden="true"
+                      >
                         <polygon points="6 4 20 12 6 20 6 4" />
                       </svg>
                       Replay feedback
@@ -456,7 +476,9 @@ export function RecallPanel({
                       ))}
                     </ul>
                   ) : (
-                    <p className="text-sm text-muted">Nothing matched yet. That is okay, revisit the lines.</p>
+                    <p className="text-sm text-muted">
+                      Nothing matched yet. That is okay, revisit the lines.
+                    </p>
                   )}
                 </div>
 
@@ -484,7 +506,11 @@ export function RecallPanel({
             ) : null}
 
             {phase === "error" && errorMessage ? (
-              <div role="alert" aria-live="polite" className="space-y-3 rounded-lg border border-danger/30 bg-paper p-4">
+              <div
+                role="alert"
+                aria-live="polite"
+                className="space-y-3 rounded-lg border border-danger/30 bg-paper p-4"
+              >
                 <p className="text-sm font-medium text-danger">{errorMessage}</p>
                 <button
                   type="button"

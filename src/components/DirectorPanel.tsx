@@ -20,7 +20,6 @@ function pickSampleLine(character: Character, segments: SegmentItem[]): string {
   const match = segments.find((s) => s.speakerId === character.id && s.text.trim().length > 0);
   const fallback = segments[0]?.text ?? `Hello, I am ${character.name}.`;
   const raw = (match?.text ?? fallback).trim();
-  // Keep audition strictly scoped to a single short line (<= 160 chars) to protect TTS credits
   if (raw.length <= 160) return raw;
   const cut = raw.slice(0, 157);
   const lastSpace = cut.lastIndexOf(" ");
@@ -125,11 +124,10 @@ export function DirectorPanel({
       <div className="flex items-start justify-between gap-3 border-b border-border px-4 py-4 sm:px-5">
         <div>
           <h2 className="font-story text-[24px] leading-none text-ink">
-            Voice &amp; Pace Director
+            Character voices
           </h2>
           <p className="mt-1.5 text-xs leading-relaxed text-muted">
-            Swap any character&apos;s Bulbul v4 voice or tune speaking pace (0.85x to 1.25x). Previews
-            audition one short line.
+            Choose a voice and adjust how fast each character speaks.
           </p>
         </div>
         {hasCustomizations ? (
@@ -139,7 +137,7 @@ export function DirectorPanel({
               stopPreview();
               onResetAll();
             }}
-            className="shrink-0 rounded-full border border-border-strong px-2.5 py-1 text-[11px] font-medium text-muted transition-colors hover:border-ink/40 hover:text-ink cursor-pointer"
+            className="shrink-0 rounded-full border border-border-strong px-2.5 py-1 text-[11px] font-medium text-muted transition-colors hover:text-ink cursor-pointer"
           >
             Reset
           </button>
@@ -148,7 +146,7 @@ export function DirectorPanel({
 
       <div className="space-y-3 p-4 sm:p-5">
         {error ? (
-          <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-xs text-danger">
+          <p role="alert" className="rounded-[12px] border border-danger/30 bg-paper px-3 py-2 text-xs text-danger">
             {error}
           </p>
         ) : null}
@@ -163,7 +161,7 @@ export function DirectorPanel({
           return (
             <div
               key={character.id}
-              className="space-y-3 rounded-xl border border-border bg-paper/70 p-3.5"
+              className="space-y-3 rounded-[14px] border border-border bg-paper p-3.5"
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
@@ -176,10 +174,10 @@ export function DirectorPanel({
                   onClick={() => void auditionCharacter(character)}
                   disabled={isLoading}
                   className={[
-                    "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50",
+                    "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50",
                     isPlaying
                       ? "border-accent bg-accent text-accent-ink"
-                      : "border-border-strong bg-surface text-ink hover:border-accent hover:text-accent",
+                      : "border-border-strong bg-surface text-ink hover:bg-paper-elevated",
                   ].join(" ")}
                 >
                   {isLoading ? (
@@ -202,7 +200,7 @@ export function DirectorPanel({
                 <div>
                   <label
                     htmlFor={`voice-${character.id}`}
-                    className="mb-1 block font-mono text-[10px] uppercase tracking-[0.07em] text-muted"
+                    className="mb-1 block font-mono text-[10.5px] text-ink-muted"
                   >
                     Voice persona
                   </label>
@@ -210,7 +208,7 @@ export function DirectorPanel({
                     id={`voice-${character.id}`}
                     value={currentVoice}
                     onChange={(e) => onChangeVoice(character.id, e.target.value)}
-                    className="h-9 w-full rounded-lg border border-border-strong bg-surface px-2.5 text-xs text-ink focus:border-accent focus:outline-none"
+                    className="h-9 w-full rounded-[10px] border border-border-strong bg-surface px-2.5 text-xs text-ink focus:border-brand focus:outline-none"
                   >
                     {voices.map((v) => (
                       <option key={v.id} value={v.id}>
@@ -224,12 +222,12 @@ export function DirectorPanel({
                   <div className="mb-1 flex items-center justify-between">
                     <label
                       htmlFor={`pace-${character.id}`}
-                      className="font-mono text-[10px] uppercase tracking-[0.07em] text-muted"
+                      className="font-mono text-[10.5px] text-ink-muted"
                     >
                       Speaking pace
                     </label>
-                    <span className="font-mono text-[11px] font-medium text-accent tabular-nums">
-                      {currentPace.toFixed(2)}x
+                    <span className="font-mono text-[11px] font-medium text-ink tabular-nums">
+                      {currentPace.toFixed(2)}×
                     </span>
                   </div>
                   <input
@@ -248,7 +246,7 @@ export function DirectorPanel({
           );
         })}
 
-        <p className="text-[11px] leading-relaxed text-muted">
+        <p className="text-[11px] leading-relaxed text-ink-muted">
           Changes apply automatically to the next played line. Cached by voice, language, and pace.
         </p>
       </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { loadSavedPosition, savePosition } from "@/lib/memory";
 import type { LanguageCode } from "@/lib/schema";
 import type { SegmentItem } from "@/lib/types";
@@ -16,12 +16,7 @@ interface UseAudioQueueOptions {
   paceOverrides?: Record<string, number>;
 }
 
-function makeCacheKey(
-  segmentId: string,
-  language: LanguageCode,
-  speaker?: string,
-  pace?: number,
-): string {
+function makeCacheKey(segmentId: string, language: LanguageCode, speaker?: string, pace?: number): string {
   return `${segmentId}|${language}|${speaker ?? ""}|${pace !== undefined ? pace.toFixed(2) : ""}`;
 }
 
@@ -36,12 +31,13 @@ export function useAudioQueue({
   const [currentIndex, setCurrentIndex] = useState(0);
   const [status, setStatus] = useState<PlayerStatus>("idle");
   const [error, setError] = useState<string | null>(null);
-  const [hasSavedResume, setHasSavedResume] = useState(false);
   const [playbackRate, setPlaybackRateState] = useState(1);
+  const [lineProgress, setLineProgress] = useState(100);
 
   // Single reused HTMLAudioElement so iPhone Safari stays unlocked after the first tap.
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const urlCacheRef = useRef<Map<string, string>>(new Map());
+  const inFlight = useRef(new Map<string, Promise<string>>());
   const prefetchedRef = useRef<Set<string>>(new Set());
   const pauseTimerRef = useRef<number | null>(null);
   const playTokenRef = useRef(0);
@@ -80,7 +76,6 @@ export function useAudioQueue({
       if (saved > 0 && saved < segments.length) {
         setCurrentIndex(saved);
         currentIndexRef.current = saved;
-        setHasSavedResume(true);
       }
     });
     return () => {
@@ -127,17 +122,25 @@ export function useAudioQueue({
       if (speakerOverride) payload.speaker = speakerOverride;
       if (paceOverride !== undefined) payload.pace = paceOverride;
 
-      const res = await fetch("/api/tts", {
+      // Playback can catch up to an in-progress prefetch. Reuse that request.
+      const pending = inFlight.current.get(cacheKey);
+      if (pending) return pending;
+      const request = fetch("/api/tts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
-      });
-      const data = (await res.json()) as { audioUrl?: string; error?: string };
-      if (!res.ok || !data.audioUrl) {
-        throw new Error(data.error ?? "Could not load audio for this line. Please try again.");
-      }
-      urlCacheRef.current.set(cacheKey, data.audioUrl);
-      return data.audioUrl;
+      })
+        .then(async (res) => {
+          const data = (await res.json().catch(() => ({}))) as { audioUrl?: string; error?: string };
+          if (!res.ok || !data.audioUrl) {
+            throw new Error(data.error ?? "Could not load this line. Press play to retry.");
+          }
+          urlCacheRef.current.set(cacheKey, data.audioUrl);
+          return data.audioUrl;
+        })
+        .finally(() => inFlight.current.delete(cacheKey));
+      inFlight.current.set(cacheKey, request);
+      return request;
     },
     [storyLanguage],
   );
@@ -168,7 +171,7 @@ export function useAudioQueue({
   );
 
   const playSegmentAt = useCallback(
-    async (index: number) => {
+    async (index: number, resume = false) => {
       const list = segmentsRef.current;
       const segment = list[index];
       if (!segment) {
@@ -180,27 +183,39 @@ export function useAudioQueue({
       const token = ++playTokenRef.current;
       setCurrentIndex(index);
       currentIndexRef.current = index;
-      setHasSavedResume(false);
       setError(null);
       setStatus("loading");
+      if (!resume) setLineProgress(0);
       savePosition(storyId, index);
 
       const audio = ensureAudioElement();
+      audio.pause();
       audio.onended = null;
       audio.onerror = null;
+      audio.ontimeupdate = null;
 
       try {
         const url = await resolveAudioUrl(segment);
         if (token !== playTokenRef.current) return;
 
-        if (audio.src !== url) {
+        if (audio.src !== new URL(url, location.href).href || audio.error) {
+          setLineProgress(0);
           audio.src = url;
-        } else {
+        } else if (!resume || audio.ended) {
+          setLineProgress(0);
           audio.currentTime = 0;
         }
 
+        audio.ontimeupdate = () => {
+          if (token !== playTokenRef.current) return;
+          if (audio.duration && Number.isFinite(audio.duration) && audio.duration > 0) {
+            setLineProgress(Math.min(100, Math.round((audio.currentTime / audio.duration) * 100)));
+          }
+        };
+
         audio.onended = () => {
           if (token !== playTokenRef.current) return;
+          setLineProgress(100);
           const nextIdx = index + 1;
           if (nextIdx >= list.length) {
             setStatus("ended");
@@ -228,7 +243,7 @@ export function useAudioQueue({
         if (token !== playTokenRef.current) return;
         setStatus("error");
         setError(
-          err instanceof Error
+          err instanceof Error && !(err instanceof DOMException) && !(err instanceof TypeError)
             ? err.message
             : "Audio could not start. Tap Play to try again.",
         );
@@ -254,7 +269,7 @@ export function useAudioQueue({
       return;
     }
     const target = status === "ended" ? 0 : currentIndexRef.current;
-    void playSegmentAt(target);
+    void playSegmentAt(target, status === "paused");
   }, [pause, playSegmentAt, status]);
 
   const seekTo = useCallback(
@@ -265,32 +280,43 @@ export function useAudioQueue({
     [playSegmentAt],
   );
 
+  const jumpTo = useCallback(
+    (index: number) => {
+      clearPauseTimer();
+      playTokenRef.current++;
+      audioRef.current?.pause();
+      const clamped = Math.max(0, Math.min(index, Math.max(0, segmentsRef.current.length - 1)));
+      setCurrentIndex(clamped);
+      currentIndexRef.current = clamped;
+      setLineProgress(100);
+      setStatus("idle");
+      setError(null);
+      savePosition(storyId, clamped);
+    },
+    [clearPauseTimer, storyId],
+  );
+
   const setPlaybackRate = useCallback((rate: number) => {
     playbackRateRef.current = rate;
     setPlaybackRateState(rate);
     if (audioRef.current) audioRef.current.playbackRate = rate;
   }, []);
 
-  useEffect(() => {
-    const audioElRef = audioRef;
-    const tokenRef = playTokenRef;
-    return () => {
-      clearPauseTimer();
-      tokenRef.current++;
-      audioElRef.current?.pause();
-    };
-  }, [clearPauseTimer]);
+  // Next.js hides cached routes with Activity. Pause both the audio and its
+  // controls on hide so Back restores the same position, ready to resume.
+  useLayoutEffect(() => pause, [pause]);
 
   return {
     currentIndex,
     status,
     error,
-    hasSavedResume,
     playbackRate,
+    lineProgress,
     setPlaybackRate,
     playSegmentAt,
     pause,
     togglePlay,
     seekTo,
+    jumpTo,
   };
 }

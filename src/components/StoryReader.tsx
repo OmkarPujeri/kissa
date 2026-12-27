@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowLeft, SlidersHorizontal, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AskSheet, type AskCharacterOption, type AskPhase } from "@/components/AskSheet";
@@ -11,6 +12,7 @@ import { RecallPanel } from "@/components/RecallPanel";
 import { ScriptView } from "@/components/ScriptView";
 import { useAudioQueue } from "@/hooks/useAudioQueue";
 import { useRecorder } from "@/hooks/useRecorder";
+import { AMBIENCE_SCENES, AmbienceEngine, type AmbienceScene } from "@/lib/ambience";
 import { LANGUAGES } from "@/lib/languages";
 import {
   findMultiPartBookByStoryId,
@@ -22,7 +24,7 @@ import {
   type MemoryCardData,
   type MultiPartBook,
 } from "@/lib/memory";
-import type { LanguageCode } from "@/lib/schema";
+import { LanguageCodeSchema, type LanguageCode } from "@/lib/schema";
 import { resolveCharacterColor, type SegmentItem, type StoryDetail } from "@/lib/types";
 
 interface StoryReaderProps {
@@ -32,18 +34,30 @@ interface StoryReaderProps {
   editionLabel?: string;
 }
 
-const AVATAR_STYLE: Record<string, { bg: string; text: string }> = {
-  ink: { bg: "#F4C95D", text: "#08111E" },
-  lion: { bg: "#F59E0B", text: "#08111E" },
-  rabbit: { bg: "#60A5FA", text: "#08111E" },
-  plum: { bg: "#2DD4BF", text: "#08111E" },
-};
+type ReaderTheme = "paper" | "dark" | "eink";
+const THEME_STORAGE_KEY = "kissa:reader-theme";
 
-const WASH_VAR: Record<string, string> = {
-  ink: "rgba(244, 201, 93, 0.12)",
-  lion: "rgba(245, 158, 11, 0.14)",
-  rabbit: "rgba(96, 165, 250, 0.14)",
-  plum: "rgba(45, 212, 191, 0.14)",
+const SPEAKER_PALETTE: Record<string, { accent: string; wash: string; text: string }> = {
+  ink: {
+    accent: "var(--hl-narrator-accent)",
+    wash: "var(--hl-narrator-bg)",
+    text: "var(--hl-narrator-text)",
+  },
+  lion: {
+    accent: "var(--hl-a-accent)",
+    wash: "var(--hl-a-bg)",
+    text: "var(--hl-a-text)",
+  },
+  rabbit: {
+    accent: "var(--hl-b-accent)",
+    wash: "var(--hl-b-bg)",
+    text: "var(--hl-b-text)",
+  },
+  plum: {
+    accent: "var(--hl-c-accent)",
+    wash: "var(--hl-c-bg)",
+    text: "var(--hl-c-text)",
+  },
 };
 
 interface AskResponsePayload {
@@ -56,7 +70,10 @@ interface AskResponsePayload {
 }
 
 export function StoryReader({ story, author, coverImage, editionLabel }: StoryReaderProps) {
-  // Phase 8: Mid-chapter language switching state (cached per language in-session)
+  const [largeText, setLargeText] = useState(false);
+  const [readerTheme, setReaderTheme] = useState<ReaderTheme>("paper");
+
+  // Mid-chapter language switching
   const [activeLanguage, setActiveLanguage] = useState<LanguageCode>(story.language);
   const [translatedByLang, setTranslatedByLang] = useState<
     Partial<Record<LanguageCode, Record<string, string>>>
@@ -64,14 +81,23 @@ export function StoryReader({ story, author, coverImage, editionLabel }: StoryRe
   const [translatingLang, setTranslatingLang] = useState<LanguageCode | null>(null);
   const [translateError, setTranslateError] = useState<string | null>(null);
 
-  // Phase 9: Voice & Pace Director overrides
+  // Voice & Pace Director overrides
   const [voiceOverrides, setVoiceOverrides] = useState<Record<string, string>>({});
   const [paceOverrides, setPaceOverrides] = useState<Record<string, number>>({});
-  const [spoilerLockEnabled, setSpoilerLockEnabled] = useState(true);
   const [multiPartMatch, setMultiPartMatch] = useState<{
     book: MultiPartBook;
     partIndex: number;
   } | null>(null);
+
+  // Procedural Ambient Soundscapes
+  const [ambience, setAmbience] = useState<AmbienceScene>("off");
+  const ambienceRef = useRef<AmbienceEngine | null>(null);
+
+  // "Previously on..." 15-second Spoiler-Free Catch-Up
+  const [recapState, setRecapState] = useState<"idle" | "loading" | "playing" | "ready" | "error">("idle");
+  const [recapText, setRecapText] = useState("");
+  const [recapError, setRecapError] = useState<string | null>(null);
+
   const sessionHydratedRef = useRef(false);
 
   const activeSegments = useMemo<SegmentItem[]>(() => {
@@ -94,24 +120,21 @@ export function StoryReader({ story, author, coverImage, editionLabel }: StoryRe
     paceOverrides,
   });
   const recorder = useRecorder();
-  const { togglePlay, pause, seekTo } = queue;
+  const { togglePlay, pause, seekTo, jumpTo } = queue;
 
-  const characterOptions = useMemo<
-    Array<AskCharacterOption & { avatarBg: string; avatarText: string }>
-  >(() => {
+  const characterOptions = useMemo<AskCharacterOption[]>(() => {
     let nonNarratorIdx = 0;
     return story.characters.map((c) => {
       const color = resolveCharacterColor(c, nonNarratorIdx);
       if (c.id !== "narrator") nonNarratorIdx++;
-      const avatar = AVATAR_STYLE[color] ?? AVATAR_STYLE.ink;
+      const palette = SPEAKER_PALETTE[color] ?? SPEAKER_PALETTE.ink;
       return {
         id: c.id,
         name: c.name,
         persona: c.persona,
-        colorVar: avatar.bg,
-        washVar: WASH_VAR[color] ?? WASH_VAR.ink,
-        avatarBg: avatar.bg,
-        avatarText: avatar.text,
+        colorVar: palette.accent,
+        washVar: palette.wash,
+        textVar: palette.text,
       };
     });
   }, [story.characters]);
@@ -121,10 +144,7 @@ export function StoryReader({ story, author, coverImage, editionLabel }: StoryRe
     return nonNarrator.length > 0 ? nonNarrator : characterOptions;
   }, [characterOptions]);
 
-  const characterMap = useMemo(
-    () => new Map(characterOptions.map((c) => [c.id, c])),
-    [characterOptions],
-  );
+  const characterMap = useMemo(() => new Map(characterOptions.map((c) => [c.id, c])), [characterOptions]);
 
   const inferredCharacterId = useMemo(() => {
     for (let i = queue.currentIndex; i >= 0; i--) {
@@ -137,9 +157,43 @@ export function StoryReader({ story, author, coverImage, editionLabel }: StoryRe
   const [manualCharacterId, setManualCharacterId] = useState<string | null>(null);
   const selectedCharacterId = manualCharacterId ?? inferredCharacterId;
 
-  const [companionTab, setCompanionTab] = useState<"ask" | "recall" | "director">("ask");
-  const [mobileView, setMobileView] = useState<"story" | "companion">("story");
-  const [askFocusTrigger, setAskFocusTrigger] = useState(0);
+  const [panel, setPanel] = useState<"ask" | "recall" | "settings" | "recap" | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [questionTranslations, setQuestionTranslations] = useState<
+    Partial<Record<LanguageCode, StoryDetail["recallQuestions"] | null>>
+  >({});
+  const questions =
+    activeLanguage === story.language ? story.recallQuestions : questionTranslations[activeLanguage];
+
+  // Only translate prompts if the listener opens recall. Grading always uses the original question ID.
+  useEffect(() => {
+    if (panel !== "recall" || translatingLang || questions !== undefined) return;
+    const controller = new AbortController();
+    async function translateQuestions() {
+      try {
+        const response = await fetch("/api/translate-story", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ storyId: story.id, targetLanguage: activeLanguage, scope: "questions" }),
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error("Question translation unavailable");
+        const { segments } = (await response.json()) as { segments: Array<{ id: string; text: string }> };
+        const text = new Map(segments.map((item) => [item.id, item.text]));
+        const translated = story.recallQuestions.map((item) => ({
+          ...item,
+          question: text.get(item.id) || item.question,
+        }));
+        if (!controller.signal.aborted)
+          setQuestionTranslations((prev) => ({ ...prev, [activeLanguage]: translated }));
+      } catch {
+        if (!controller.signal.aborted)
+          setQuestionTranslations((prev) => ({ ...prev, [activeLanguage]: null }));
+      }
+    }
+    void translateQuestions();
+    return () => controller.abort();
+  }, [panel, translatingLang, questions, activeLanguage, story.id, story.recallQuestions]);
 
   const [askPhase, setAskPhase] = useState<AskPhase>("idle");
   const [question, setQuestion] = useState("");
@@ -148,68 +202,143 @@ export function StoryReader({ story, author, coverImage, editionLabel }: StoryRe
   const [contextMaxIdx, setContextMaxIdx] = useState<number | null>(null);
 
   const [savedCard, setSavedCard] = useState<MemoryCardData | null>(null);
-  const [showRevisitPrompt, setShowRevisitPrompt] = useState(false);
 
   const replyAudioRef = useRef<HTMLAudioElement | null>(null);
   const replyAudioSrcRef = useRef<string | null>(null);
   const askTokenRef = useRef(0);
 
+  // Hydrate persisted reader theme, saved session, Memory Card, and URL deep-links (?line=N&lang=XX)
   useEffect(() => {
     let cancelled = false;
     queueMicrotask(() => {
       if (cancelled) return;
+      try {
+        setLargeText(localStorage.getItem("kissa:large-text") === "true");
+        const storedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
+        if (storedTheme === "paper" || storedTheme === "dark" || storedTheme === "eink") {
+          setReaderTheme(storedTheme);
+        }
+      } catch {
+        // ignore storage restrictions
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      const lineParam = params.get("line");
+      if (lineParam) {
+        const parsedLine = Number.parseInt(lineParam, 10);
+        if (Number.isFinite(parsedLine) && parsedLine >= 1 && story.segments.length > 0) {
+          jumpTo(Math.min(story.segments.length - 1, parsedLine - 1));
+          const url = new URL(window.location.href);
+          url.searchParams.delete("line");
+          window.history.replaceState(null, "", url);
+        }
+      }
+
       const card = loadMemoryCardForStory(story.id);
       if (card) setSavedCard(card);
-      const forced = new URLSearchParams(window.location.search).get("revisit") === "1";
-      if (forced || (card && card.missed.length > 0)) setShowRevisitPrompt(true);
+      if (params.get("revisit") === "1") setPanel("recall");
+      else if (params.get("ask") === "1") setPanel("ask");
+
       const partMatch = findMultiPartBookByStoryId(story.id);
       if (partMatch) setMultiPartMatch(partMatch);
 
       const savedSession = loadReaderSession(story.id);
       if (savedSession) {
-        if (savedSession.voiceOverrides && Object.keys(savedSession.voiceOverrides).length > 0) {
+        if (
+          (!params.has("lang") || params.get("lang") === savedSession.activeLanguage) &&
+          savedSession.voiceOverrides
+        ) {
           setVoiceOverrides(savedSession.voiceOverrides);
         }
         if (savedSession.paceOverrides && Object.keys(savedSession.paceOverrides).length > 0) {
           setPaceOverrides(savedSession.paceOverrides);
         }
-        if (savedSession.activeLanguage && savedSession.activeLanguage !== story.language) {
-          const targetLang = savedSession.activeLanguage;
-          setTranslatingLang(targetLang);
-          void fetch("/api/translate-story", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ storyId: story.id, targetLanguage: targetLang }),
-          })
-            .then(async (res) => {
-              const data = (await res.json()) as {
-                segments?: Array<{ id: string; text: string }>;
-              };
-              if (!cancelled && res.ok && Array.isArray(data.segments)) {
-                const map: Record<string, string> = {};
-                for (const s of data.segments) map[s.id] = s.text;
-                setTranslatedByLang((prev) => ({ ...prev, [targetLang]: map }));
-                setActiveLanguage(targetLang);
-              }
-            })
-            .catch(() => {
-              // Keep default story language on transient error
-            })
-            .finally(() => {
-              if (!cancelled) {
-                setTranslatingLang(null);
-                sessionHydratedRef.current = true;
-              }
-            });
-          return;
-        }
       }
+
+      const langParam = params.get("lang");
+      const parsedParamLang = langParam ? LanguageCodeSchema.safeParse(langParam) : null;
+      const desiredLang: LanguageCode | null = parsedParamLang?.success
+        ? parsedParamLang.data
+        : (savedSession?.activeLanguage ?? null);
+
+      if (desiredLang && desiredLang !== story.language) {
+        setTranslatingLang(desiredLang);
+        void fetch("/api/translate-story", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ storyId: story.id, targetLanguage: desiredLang }),
+        })
+          .then(async (res) => {
+            const data = (await res.json()) as {
+              segments?: Array<{ id: string; text: string }>;
+            };
+            if (cancelled) return;
+            if (res.ok && Array.isArray(data.segments)) {
+              const map: Record<string, string> = {};
+              for (const s of data.segments) map[s.id] = s.text;
+              setTranslatedByLang((prev) => ({ ...prev, [desiredLang]: map }));
+              setActiveLanguage(desiredLang);
+            } else {
+              setTranslateError(
+                "Translation unavailable. Showing the original text. Try the language menu again.",
+              );
+            }
+          })
+          .catch(() => {
+            if (!cancelled)
+              setTranslateError("Could not load the translation. Try the language menu again.");
+          })
+          .finally(() => {
+            if (!cancelled) {
+              setTranslatingLang(null);
+              sessionHydratedRef.current = true;
+            }
+          });
+        return;
+      }
+
       sessionHydratedRef.current = true;
     });
     return () => {
       cancelled = true;
     };
-  }, [story.id, story.language]);
+  }, [jumpTo, story.id, story.language, story.segments.length]);
+
+  const handleThemeChange = (next: ReaderTheme) => {
+    setReaderTheme(next);
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, next);
+    } catch {
+      // ignore
+    }
+  };
+
+  // AmbienceEngine lifecycle + voice ducking + recording auto-mute
+  const handleChangeAmbience = useCallback((scene: AmbienceScene) => {
+    setAmbience(scene);
+    if (!ambienceRef.current) {
+      ambienceRef.current = new AmbienceEngine();
+    }
+    ambienceRef.current.setScene(scene);
+  }, []);
+
+  useEffect(() => {
+    const engine = ambienceRef.current;
+    if (!engine) return;
+    const isVoiceActive =
+      queue.status === "playing" || askPhase === "answering" || recapState === "playing";
+    engine.setDucked(isVoiceActive);
+    engine.setMuted(
+      panel === "recall" || recorder.isRecording || askPhase === "recording" || askPhase === "starting",
+    );
+  }, [ambience, panel, askPhase, queue.status, recapState, recorder.isRecording]);
+
+  useEffect(() => {
+    return () => {
+      ambienceRef.current?.dispose();
+      ambienceRef.current = null;
+    };
+  }, []);
 
   useEffect(() => {
     if (!sessionHydratedRef.current || translatingLang) return;
@@ -219,14 +348,15 @@ export function StoryReader({ story, author, coverImage, editionLabel }: StoryRe
       Object.keys(voiceOverrides).length > 0 ||
       Object.keys(paceOverrides).length > 0;
     const hasProgress = queue.currentIndex > 0 || queue.status === "playing" || queue.status === "paused";
-    if (!hasProgress && !hasCustomPrefs) return;
+    if (!hasProgress && !hasCustomPrefs && !loadReaderSession(story.id)) return;
 
     saveReaderSession({
       storyId: story.id,
       title: story.title,
       author,
       coverImage,
-      lastSegmentIndex: queue.currentIndex,
+      lastSegmentIndex: queue.status === "ended" ? 0 : queue.currentIndex,
+      finished: queue.status === "ended",
       totalSegments: story.segments.length,
       activeLanguage,
       voiceOverrides,
@@ -276,10 +406,8 @@ export function StoryReader({ story, author, coverImage, editionLabel }: StoryRe
       pause();
       stopReplyAudio();
       setTranslateError(null);
-      // Clear per-character voice overrides when switching languages since personas are language-specific
-      setVoiceOverrides({});
-
       if (target === story.language || translatedByLang[target]) {
+        setVoiceOverrides({});
         setActiveLanguage(target);
         return;
       }
@@ -302,6 +430,7 @@ export function StoryReader({ story, author, coverImage, editionLabel }: StoryRe
         const map: Record<string, string> = {};
         for (const s of data.segments) map[s.id] = s.text;
         setTranslatedByLang((prev) => ({ ...prev, [target]: map }));
+        setVoiceOverrides({});
         setActiveLanguage(target);
       } catch {
         setTranslateError("Network error while switching language. Please try again.");
@@ -312,9 +441,85 @@ export function StoryReader({ story, author, coverImage, editionLabel }: StoryRe
     [activeLanguage, pause, stopReplyAudio, story.id, story.language, translatedByLang, translatingLang],
   );
 
+  // "Previously on..." 15-Second Spoiler-Free Narrator Catch-Up
+  const handleCatchMeUp = useCallback(async () => {
+    if (recapState === "loading") return;
+    pause();
+    stopReplyAudio();
+    const token = ++askTokenRef.current;
+    setPanel("recap");
+    setRecapText("");
+    setRecapState("loading");
+    setRecapError(null);
+
+    const form = new FormData();
+    form.append("storyId", story.id);
+    form.append("index", String(queue.currentIndex));
+    form.append("mode", "recap");
+    form.append("language", activeLanguage);
+    if (voiceOverrides.narrator) {
+      form.append("speaker", voiceOverrides.narrator);
+    }
+    if (paceOverrides.narrator !== undefined) {
+      form.append("pace", String(paceOverrides.narrator));
+    }
+
+    try {
+      const res = await fetch("/api/ask", { method: "POST", body: form });
+      const data = (await res.json()) as AskResponsePayload;
+      if (token !== askTokenRef.current) return;
+      if (!res.ok || !data.answer) {
+        setRecapState("error");
+        setRecapError(data.error ?? "Could not generate a catch-up right now.");
+        return;
+      }
+
+      setRecapText(data.answer);
+      if (data.audioBase64) {
+        const mime = data.mimeType ?? "audio/mpeg";
+        const src = `data:${mime};base64,${data.audioBase64}`;
+        const audio = ensureReplyAudio();
+        audio.src = src;
+        audio.currentTime = 0;
+        audio.onended = () => setRecapState("ready");
+        setRecapState("playing");
+        await audio.play().catch(() => setRecapState("ready"));
+      } else {
+        setRecapState("ready");
+      }
+    } catch {
+      if (token !== askTokenRef.current) return;
+      setRecapState("error");
+      setRecapError("Network error while generating your catch-up.");
+    }
+  }, [
+    activeLanguage,
+    ensureReplyAudio,
+    paceOverrides.narrator,
+    pause,
+    queue.currentIndex,
+    recapState,
+    stopReplyAudio,
+    story.id,
+    voiceOverrides.narrator,
+  ]);
+
+  // Shareable deep-link (?line=N&lang=XX)
+  const handleCopyLineLink = useCallback(
+    async (index: number) => {
+      if (typeof window === "undefined") return;
+      const url = new URL(`/story/${story.id}`, window.location.origin);
+      url.searchParams.set("line", String(index + 1));
+      url.searchParams.set("lang", activeLanguage);
+      await navigator.clipboard.writeText(url.toString());
+    },
+    [activeLanguage, story.id],
+  );
+
   const submitAsk = useCallback(
     async (input: { audio?: Blob; text?: string }) => {
       const token = ++askTokenRef.current;
+      replyAudioSrcRef.current = null;
       setAskPhase("thinking");
       setAskError(null);
       setAnswer("");
@@ -388,37 +593,37 @@ export function StoryReader({ story, author, coverImage, editionLabel }: StoryRe
     ],
   );
 
-  const scrollToTopOnMobile = useCallback(() => {
-    if (typeof window !== "undefined" && window.innerWidth < 1024) {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-  }, []);
+  useEffect(() => {
+    const sheet = dialog.current;
+    if (!sheet || !panel) return;
+    sheet.showModal();
+    return () => sheet.close();
+  }, [panel]);
+
+  const closePanel = () => {
+    askTokenRef.current++;
+    recorder.cancel();
+    stopReplyAudio();
+    setRecapState("idle");
+    setPanel(null);
+  };
 
   const handleOpenAsk = useCallback(() => {
     pause();
-    stopReplyAudio();
-    recorder.cancel();
     recorder.clearError();
     setAskError(null);
     setAnswer("");
     setQuestion("");
+    setContextMaxIdx(null);
     setAskPhase("idle");
-    setCompanionTab("ask");
-    setMobileView("companion");
-    setAskFocusTrigger((n) => n + 1);
-    scrollToTopOnMobile();
+    setPanel("ask");
     ensureReplyAudio();
-  }, [ensureReplyAudio, pause, recorder, scrollToTopOnMobile, stopReplyAudio]);
+  }, [ensureReplyAudio, pause, recorder]);
 
-  const handleOpenRecall = useCallback(() => {
+  const handleOpenRecall = () => {
     pause();
-    stopReplyAudio();
-    recorder.cancel();
-    setShowRevisitPrompt(false);
-    setCompanionTab("recall");
-    setMobileView("companion");
-    scrollToTopOnMobile();
-  }, [pause, recorder, scrollToTopOnMobile, stopReplyAudio]);
+    setPanel("recall");
+  };
 
   const handleRecallComplete = useCallback((card: MemoryCardData) => {
     saveMemoryCard(card);
@@ -437,10 +642,14 @@ export function StoryReader({ story, author, coverImage, editionLabel }: StoryRe
   }, [askPhase, ensureReplyAudio, recorder, stopReplyAudio]);
 
   const handleStopAndSendRecording = useCallback(async () => {
+    const token = askTokenRef.current;
     const blob = await recorder.stop();
+    if (token !== askTokenRef.current) return;
     if (!blob || blob.size === 0) {
       setAskPhase("error");
-      setAskError("No audio was captured. Speak clearly after tapping Start speaking, or type your question.");
+      setAskError(
+        "No audio was captured. Speak clearly after tapping Start speaking, or type your question.",
+      );
       return;
     }
     void submitAsk({ audio: blob });
@@ -484,7 +693,15 @@ export function StoryReader({ story, author, coverImage, editionLabel }: StoryRe
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (
+        panel ||
+        translatingLang ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey ||
+        document.querySelector("dialog[open]")
+      )
+        return;
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName?.toLowerCase();
       if (
@@ -514,7 +731,15 @@ export function StoryReader({ story, author, coverImage, editionLabel }: StoryRe
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [activeSegments.length, handleOpenAsk, queue.currentIndex, seekTo, togglePlay]);
+  }, [
+    panel,
+    translatingLang,
+    activeSegments.length,
+    handleOpenAsk,
+    queue.currentIndex,
+    seekTo,
+    togglePlay,
+  ]);
 
   useEffect(() => {
     const audioElRef = replyAudioRef;
@@ -533,317 +758,287 @@ export function StoryReader({ story, author, coverImage, editionLabel }: StoryRe
 
   const currentSeg = story.segments[queue.currentIndex];
   const currentSpeaker = characterMap.get(currentSeg?.speakerId ?? "");
-  const revisitPoint = savedCard?.missed[0] ?? story.recallQuestions[0]?.question ?? null;
-  const leadCharacter = askableCharacters[0];
+  const canRecall = story.recallQuestions.length > 0;
 
   return (
-    <div className="flex min-h-screen flex-col bg-paper text-ink">
-      <header className="sticky top-0 z-30 border-b border-border bg-paper/90 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-3 px-4 sm:px-8">
-          {/* Left: Clean Apple-style Back to Library */}
-          <Link
-            href="/listen"
-            className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 pr-1 text-sm font-medium text-muted transition-colors hover:text-ink"
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <polyline points="15 18 9 12 15 6" />
-            </svg>
-            <span className="hidden sm:inline">Library</span>
+    <div
+      data-reader-theme={readerTheme}
+      data-large-text={largeText}
+      className="reading-room bg-paper text-ink"
+    >
+      <header className="sticky top-0 z-30 border-b border-border bg-paper">
+        <div className="site-width flex h-16 items-center justify-between gap-2">
+          <Link href="/listen" aria-label="Back to library" className="text-link min-w-11">
+            <ArrowLeft size={18} /> <span className="hidden sm:inline">Library</span>
           </Link>
-
-          {/* Center: Quiet book title + author */}
-          <div className="min-w-0 flex-1 text-center sm:text-left">
-            <h1 className="truncate font-story text-[18px] leading-tight text-ink sm:text-[21px]">
-              {story.title}
-            </h1>
-            <p className="truncate text-xs text-muted">
-              {author ?? "Kissa Library"}
-              {editionLabel ? ` · ${editionLabel}` : ""}
-            </p>
-          </div>
-
-          {/* Right: Uncluttered toolbar with Apple Translate menu */}
-          <div className="flex shrink-0 items-center">
+          <h1 className="min-w-0 truncate font-story text-lg sm:text-[21px]">{story.title}</h1>
+          <div className="flex shrink-0 items-center gap-1 sm:gap-3">
             <LanguageMenu
               activeLanguage={activeLanguage}
               translatingLang={translatingLang}
               onSelectLanguage={(code) => void handleSwitchLanguage(code)}
             />
+            <button
+              aria-label="Reader settings"
+              className="tool-button"
+              onClick={() => {
+                pause();
+                setPanel("settings");
+              }}
+            >
+              <SlidersHorizontal size={18} /> <span className="hidden sm:inline">Settings</span>
+            </button>
           </div>
         </div>
       </header>
-
-      <main id="main-content" className="mx-auto w-full max-w-7xl flex-1 px-4 pb-44 pt-4 sm:px-8 sm:pt-6">
-          <div className="mb-4 grid grid-cols-2 gap-1 rounded-xl border border-border bg-surface p-1 lg:hidden" role="tablist" aria-label="Reader view">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mobileView === "story"}
-            onClick={() => setMobileView("story")}
-            className={[
-              "h-9 rounded-lg text-sm font-semibold transition-colors cursor-pointer",
-              mobileView === "story" ? "bg-accent text-accent-ink" : "text-muted",
-            ].join(" ")}
+      <main id="main-content" className="reading-desk">
+        {translatingLang ? (
+          <div
+            role="status"
+            aria-live="polite"
+            className="mb-4 flex items-center gap-2.5 rounded-[14px] border border-border bg-surface px-4 py-3 text-sm text-ink shadow-[var(--shadow-card)]"
           >
-            Story
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mobileView === "companion"}
-            onClick={() => setMobileView("companion")}
-            className={[
-              "h-9 rounded-lg text-sm font-semibold transition-colors cursor-pointer",
-              mobileView === "companion" ? "bg-accent text-accent-ink" : "text-muted",
-            ].join(" ")}
-          >
-            Ask & Recall
-          </button>
-        </div>
-
-        <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.65fr)_minmax(320px,1fr)]">
-          <div className={mobileView === "story" ? "block" : "hidden lg:block"}>
-            {showRevisitPrompt && revisitPoint ? (
-              <div
-                className="mb-5 rounded-lg border border-border-strong border-l-4 p-4 sm:p-5"
-                style={{
-                  backgroundColor: leadCharacter?.washVar ?? "var(--narrator-wash)",
-                  borderLeftColor: "var(--accent)",
-                }}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <p className="mono-label text-accent">Before we go on</p>
-                  <button
-                    type="button"
-                    onClick={() => setShowRevisitPrompt(false)}
-                    className="text-xs font-medium text-muted hover:text-ink cursor-pointer"
-                  >
-                    Skip
-                  </button>
-                </div>
-                <p className="mt-2 font-story text-[19px] leading-[1.55] text-ink">
-                  {savedCard?.missed[0]
-                    ? `Quick check from last time: do you remember this detail? "${revisitPoint}"`
-                    : revisitPoint}
-                </p>
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleOpenRecall}
-                    className="inline-flex h-9 items-center rounded-md bg-accent px-3.5 text-xs font-semibold text-accent-ink transition-colors hover:bg-accent-hover cursor-pointer"
-                  >
-                    Answer by voice or text
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowRevisitPrompt(false)}
-                    className="inline-flex h-9 items-center rounded-md border border-border-strong bg-surface px-3.5 text-xs font-medium text-ink transition-colors hover:bg-paper-elevated cursor-pointer"
-                  >
-                    Continue story
-                  </button>
-                </div>
-              </div>
-            ) : null}
-
-            {translatingLang ? (
-              <div
-                role="status"
-                aria-live="polite"
-                className="mb-4 flex items-center gap-2.5 rounded-xl border border-accent/40 bg-accent-soft px-4 py-3 text-sm text-ink"
-              >
-                <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-accent border-t-transparent" />
-                <span>
-                  Adapting this chapter into{" "}
-                  {LANGUAGES.find((l) => l.code === translatingLang)?.label ?? translatingLang}...
-                </span>
-              </div>
-            ) : null}
-
-            {translateError ? (
-              <div
-                role="alert"
-                className="mb-4 rounded-xl border border-danger/35 bg-danger/10 px-4 py-3 text-sm text-danger"
-              >
-                {translateError}
-              </div>
-            ) : null}
-
-            {multiPartMatch ? (
-              <BookPartsBar
-                book={multiPartMatch.book}
-                currentPartIndex={multiPartMatch.partIndex}
-                currentStoryEnded={queue.status === "ended"}
-                onBookUpdated={(updatedBook) =>
-                  setMultiPartMatch((prev) =>
-                    prev ? { ...prev, book: updatedBook } : null,
-                  )
-                }
-                onOpenRecall={handleOpenRecall}
-              />
-            ) : null}
-
-            <ScriptView
-              characters={story.characters}
-              segments={activeSegments}
-              currentIndex={queue.currentIndex}
-              isPlaying={queue.status === "playing"}
-              spoilerLockEnabled={spoilerLockEnabled}
-              onToggleSpoilerLock={() => setSpoilerLockEnabled((v) => !v)}
-              onSelectSegment={queue.seekTo}
-            />
-
-            {story.recallQuestions.length > 0 ? (
-              <section
-                aria-label="Finish and remember"
-                className="mt-8 flex flex-col justify-between gap-4 border-t border-border pt-6 sm:flex-row sm:items-center"
-              >
-                <div className="space-y-1">
-                  <p className="font-story text-[22px] leading-snug text-ink">
-                    {savedCard
-                      ? "Memory Card saved for this chapter."
-                      : queue.status === "ended"
-                        ? "Chapter finished. Lock in what you remember."
-                        : "Finish with a 30-second spoken recall."}
-                  </p>
-                  <p className="text-sm text-muted">
-                    {savedCard
-                      ? "Revisit your saved notes or test yourself again."
-                      : "Answer two short questions to save a Memory Card and extend your 2027 streak."}
-                  </p>
-                </div>
-                <div className="flex shrink-0 flex-wrap items-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={handleOpenRecall}
-                    className="inline-flex h-10 items-center justify-center rounded-full bg-accent px-5 text-xs font-semibold text-accent-ink transition-colors hover:bg-accent-hover cursor-pointer"
-                  >
-                    {savedCard ? "Redo Recall" : "Start Spoken Recall"}
-                  </button>
-                  {savedCard ? (
-                    <Link
-                      href="/cards"
-                      className="inline-flex h-10 items-center justify-center rounded-full border border-border-strong px-4 text-xs font-medium text-ink transition-colors hover:border-ink/40"
-                    >
-                      View Cards
-                    </Link>
-                  ) : null}
-                </div>
-              </section>
-            ) : null}
+            <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-ink border-t-transparent" />
+            <span>
+              Adapting this chapter into{" "}
+              {LANGUAGES.find((l) => l.code === translatingLang)?.label ?? translatingLang}...
+            </span>
           </div>
+        ) : null}
 
-          <aside className={mobileView === "companion" ? "block" : "hidden lg:block lg:sticky lg:top-24"}>
-            <div
-              className="overflow-hidden rounded-lg border border-border-strong bg-surface"
-              style={{ boxShadow: "var(--shadow-card)" }}
-            >
-              <div className="grid grid-cols-3 gap-1 border-b border-border bg-paper/75 p-1.5" role="tablist" aria-label="Companion panel">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={companionTab === "ask"}
-                  onClick={() => {
-                    pause();
-                    setCompanionTab("ask");
-                  }}
-                  className={[
-                    "h-9 rounded-lg text-xs font-semibold transition-colors cursor-pointer sm:text-[13px]",
-                    companionTab === "ask" ? "bg-accent text-accent-ink" : "text-muted hover:text-ink",
-                  ].join(" ")}
-                >
-                  Ask Story
+        {translateError ? (
+          <div
+            role="alert"
+            className="mb-4 rounded-[14px] border border-danger/35 bg-surface px-4 py-3 text-sm text-danger"
+          >
+            {translateError}
+          </div>
+        ) : null}
+
+        {multiPartMatch ? (
+          <BookPartsBar
+            book={multiPartMatch.book}
+            currentPartIndex={multiPartMatch.partIndex}
+            currentStoryEnded={queue.status === "ended"}
+            onBookUpdated={(updatedBook) =>
+              setMultiPartMatch((prev) => (prev ? { ...prev, book: updatedBook } : null))
+            }
+            onOpenRecall={handleOpenRecall}
+          />
+        ) : null}
+
+        <ScriptView
+          title={story.title}
+          author={author ?? editionLabel}
+          language={activeLanguage}
+          characters={story.characters}
+          segments={activeSegments}
+          currentIndex={queue.currentIndex}
+          isPlaying={queue.status === "playing"}
+          lineProgress={queue.lineProgress}
+          onSelectSegment={(i) => {
+            if (translatingLang) return;
+            if (i === queue.currentIndex) togglePlay();
+            else seekTo(i);
+          }}
+          onJump={(i) => {
+            if (translatingLang) return;
+            if (queue.status === "playing" || queue.status === "loading") seekTo(i);
+            else jumpTo(i);
+          }}
+          onCopyLineLink={handleCopyLineLink}
+          actions={
+            <>
+              {queue.currentIndex >= 2 && (
+                <button disabled={!!translatingLang} className="tool-button" onClick={handleCatchMeUp}>
+                  Catch me up
                 </button>
+              )}
+              {canRecall && (
                 <button
-                  type="button"
-                  role="tab"
-                  aria-selected={companionTab === "director"}
-                  onClick={() => {
-                    pause();
-                    setCompanionTab("director");
-                  }}
-                  className={[
-                    "h-9 rounded-lg text-xs font-semibold transition-colors cursor-pointer sm:text-[13px]",
-                    companionTab === "director" ? "bg-accent text-accent-ink" : "text-muted hover:text-ink",
-                  ].join(" ")}
-                >
-                  Director
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={companionTab === "recall"}
+                  aria-label={savedCard ? "Try recall again" : "Start chapter recall"}
+                  disabled={!!translatingLang}
+                  className="tool-button"
                   onClick={handleOpenRecall}
-                  className={[
-                    "h-9 rounded-lg text-xs font-semibold transition-colors cursor-pointer sm:text-[13px]",
-                    companionTab === "recall" ? "bg-accent text-accent-ink" : "text-muted hover:text-ink",
-                  ].join(" ")}
                 >
                   Recall
                 </button>
+              )}
+            </>
+          }
+        />
+      </main>
+      <dialog
+        ref={dialog}
+        onCancel={(e) => {
+          e.preventDefault();
+          closePanel();
+        }}
+        aria-label={
+          panel === "ask"
+            ? "Ask a character"
+            : panel === "recall"
+              ? "Chapter recall"
+              : panel === "recap"
+                ? "Story recap"
+                : "Reader settings"
+        }
+        className="reader-dialog"
+      >
+        <div className="sticky top-0 z-10 flex justify-end border-b border-border bg-surface px-3">
+          <button className="tool-button" onClick={closePanel}>
+            <X size={16} />
+            Back to book
+          </button>
+        </div>
+        {panel === "recap" && (
+          <div className="space-y-4 p-6">
+            <h2 className="font-story text-3xl">The story so far</h2>
+            <p role="status" className="text-sm text-muted">
+              {recapState === "loading"
+                ? "Preparing your recap…"
+                : recapState === "playing"
+                  ? "Playing recap"
+                  : recapError}
+            </p>
+            <p className="font-typewriter leading-loose">{recapText}</p>
+          </div>
+        )}
+        {panel === "ask" && (
+          <AskSheet
+            phase={askPhase}
+            secondsLeft={recorder.secondsLeft}
+            currentLineNumber={queue.currentIndex + 1}
+            totalLines={activeSegments.length}
+            characters={askableCharacters}
+            selectedCharacterId={selectedCharacterId}
+            question={question}
+            answer={answer}
+            error={askError}
+            micDenied={recorder.micDenied}
+            micError={recorder.micError}
+            contextMaxIdx={contextMaxIdx}
+            onSelectCharacter={(id) => {
+              handleAskAgain();
+              setManualCharacterId(id);
+            }}
+            onStartRecording={() => void handleStartRecording()}
+            onStopAndSendRecording={() => void handleStopAndSendRecording()}
+            onCancelRecording={handleCancelRecording}
+            onSubmitText={(text) => void submitAsk({ text })}
+            onReplayReply={handleReplayReply}
+            onAskAgain={handleAskAgain}
+          />
+        )}
+        {panel === "settings" && (
+          <>
+            <div className="space-y-5 border-b border-border p-5">
+              <h2 className="font-story text-3xl">Reader settings</h2>
+              <p className="text-sm text-muted">
+                Tap a passage to listen. Select words and tap the marker to save a highlight. Swipe across
+                the page or use Page Up and Page Down to turn.
+              </p>
+              {savedCard && (
+                <Link href="/cards" className="text-link">
+                  View memory cards
+                </Link>
+              )}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-sm">Page theme</span>
+                <div role="group" aria-label="Page theme" className="flex">
+                  {(["paper", "dark", "eink"] as const).map((theme) => (
+                    <button
+                      key={theme}
+                      className="tool-button"
+                      aria-pressed={readerTheme === theme}
+                      onClick={() => handleThemeChange(theme)}
+                    >
+                      {{ paper: "Paper", dark: "Dark", eink: "E-ink" }[theme]}
+                    </button>
+                  ))}
+                </div>
               </div>
-
-              {companionTab === "ask" ? (
-                <AskSheet
-                  phase={askPhase}
-                  secondsLeft={recorder.secondsLeft}
-                  currentLineNumber={queue.currentIndex + 1}
-                  totalLines={activeSegments.length}
-                  characters={askableCharacters}
-                  selectedCharacterId={selectedCharacterId}
-                  question={question}
-                  answer={answer}
-                  error={askError}
-                  micDenied={recorder.micDenied}
-                  micError={recorder.micError}
-                  contextMaxIdx={contextMaxIdx}
-                  focusTrigger={askFocusTrigger}
-                  onSelectCharacter={(id) => setManualCharacterId(id)}
-                  onStartRecording={() => void handleStartRecording()}
-                  onStopAndSendRecording={() => void handleStopAndSendRecording()}
-                  onCancelRecording={handleCancelRecording}
-                  onSubmitText={(text) => void submitAsk({ text })}
-                  onReplayReply={handleReplayReply}
-                  onAskAgain={handleAskAgain}
-                />
-              ) : companionTab === "director" ? (
-                <DirectorPanel
-                  characters={story.characters}
-                  segments={activeSegments}
-                  activeLanguage={activeLanguage}
-                  voiceOverrides={voiceOverrides}
-                  paceOverrides={paceOverrides}
-                  onChangeVoice={(charId, voiceId) =>
-                    setVoiceOverrides((prev) => ({ ...prev, [charId]: voiceId }))
-                  }
-                  onChangePace={(charId, pace) =>
-                    setPaceOverrides((prev) => ({ ...prev, [charId]: pace }))
-                  }
-                  onResetAll={() => {
-                    setVoiceOverrides({});
-                    setPaceOverrides({});
+              <label className="flex min-h-10 items-center justify-between gap-3 text-sm">
+                Larger text
+                <input
+                  type="checkbox"
+                  className="size-5 accent-accent"
+                  checked={largeText}
+                  onChange={(e) => {
+                    setLargeText(e.target.checked);
+                    try {
+                      localStorage.setItem("kissa:large-text", String(e.target.checked));
+                    } catch {
+                      /* Session only. */
+                    }
                   }}
                 />
-              ) : (
-                <RecallPanel
-                  storyId={story.id}
-                  storyTitle={story.title}
-                  language={activeLanguage}
-                  questions={story.recallQuestions}
-                  onComplete={handleRecallComplete}
-                  onClose={() => setCompanionTab("ask")}
-                />
-              )}
+              </label>
+              <label className="flex items-center justify-between gap-3 text-sm">
+                Background sound
+                <select
+                  className="rounded-lg border border-border bg-paper p-3"
+                  value={ambience}
+                  onChange={(e) => handleChangeAmbience(e.target.value as AmbienceScene)}
+                >
+                  {AMBIENCE_SCENES.map((scene) => (
+                    <option key={scene.id} value={scene.id}>
+                      {scene.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </div>
-          </aside>
-        </div>
-      </main>
+            <DirectorPanel
+              characters={story.characters}
+              segments={activeSegments}
+              activeLanguage={activeLanguage}
+              voiceOverrides={voiceOverrides}
+              paceOverrides={paceOverrides}
+              onChangeVoice={(charId, voiceId) =>
+                setVoiceOverrides((prev) => ({ ...prev, [charId]: voiceId }))
+              }
+              onChangePace={(charId, pace) => setPaceOverrides((prev) => ({ ...prev, [charId]: pace }))}
+              onResetAll={() => {
+                setVoiceOverrides({});
+                setPaceOverrides({});
+              }}
+            />
+          </>
+        )}
+        {panel === "recall" &&
+          (translatingLang || questions === undefined ? (
+            <p className="p-5 text-muted" role="status">
+              Translating questions…
+            </p>
+          ) : (
+            <>
+              {questions === null && (
+                <p className="px-5 pt-4 text-sm text-muted">
+                  Translation unavailable. You can answer the original questions in your chosen language.
+                </p>
+              )}
+              <RecallPanel
+                storyId={story.id}
+                storyTitle={story.title}
+                language={activeLanguage}
+                questions={questions ?? story.recallQuestions}
+                onComplete={handleRecallComplete}
+                onClose={closePanel}
+              />
+            </>
+          ))}
+      </dialog>
 
       <PlayerDock
         currentIndex={queue.currentIndex}
         totalSegments={story.segments.length}
         status={queue.status}
         error={queue.error}
-        hasSavedResume={queue.hasSavedResume}
+        lineProgress={queue.lineProgress}
+        disabled={!!translatingLang || activeSegments.length === 0}
+        onAsk={handleOpenAsk}
+        onRecall={canRecall && !savedCard ? handleOpenRecall : undefined}
         currentSpeakerName={currentSpeaker?.name ?? "Narrator"}
         playbackRate={queue.playbackRate}
         onChangePlaybackRate={queue.setPlaybackRate}

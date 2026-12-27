@@ -18,6 +18,7 @@ async function StoryLoader({ params }: { params: Promise<{ id: string }> }) {
   const catalog = getCatalogEntry(story.id);
   return (
     <StoryReader
+      key={story.id}
       story={story}
       author={catalog?.author}
       coverImage={catalog?.coverImage}
@@ -29,22 +30,13 @@ async function StoryLoader({ params }: { params: Promise<{ id: string }> }) {
 function ReaderSkeleton() {
   return (
     <div className="flex min-h-screen flex-col bg-paper" aria-busy="true">
-      <header className="h-16 border-b border-border">
-        <div className="mx-auto flex h-full w-full max-w-7xl items-center px-4 sm:px-8">
-          <div className="h-5 w-48 rounded bg-paper-elevated" />
+      <header className="h-16 border-b border-border bg-paper">
+        <div className="mx-auto flex h-full w-full max-w-[1200px] items-center px-4 sm:px-8">
+          <div className="h-5 w-48 rounded-full bg-paper-elevated" />
         </div>
       </header>
-      <main className="mx-auto grid w-full max-w-7xl flex-1 gap-8 px-4 pt-6 sm:px-8 lg:grid-cols-[minmax(0,1.65fr)_minmax(320px,1fr)]">
-        <div className="space-y-3">
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="space-y-2 border-l-[3px] border-border pl-4">
-              <div className="h-3 w-16 rounded bg-paper-elevated" />
-              <div className="h-6 w-full rounded bg-paper-elevated" />
-              <div className="h-6 w-4/5 rounded bg-paper-elevated" />
-            </div>
-          ))}
-        </div>
-        <div className="hidden h-96 rounded-lg border border-border bg-surface lg:block" />
+      <main className="mx-auto w-full max-w-[820px] flex-1 px-4 pt-20 sm:px-8">
+        <div className="h-[65vh] rounded-md bg-paper-elevated" />
       </main>
     </div>
   );

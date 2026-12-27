@@ -263,3 +263,109 @@ test("a selected phrase stays highlighted after changing text size and returning
   await page.getByRole("button", { name: "Previous page" }).click();
   await expect(current.locator(".saved-ink")).toHaveText("was beginning");
 });
+
+test("hear both casts, direct one line, and keep that choice across visits", async ({ page }) => {
+  const { story: book } = await (await page.request.get("/api/stories/" + story.split("/").pop())).json();
+  const line = book.segments[3];
+  expect(line.direction).toBe("urgent");
+  expect(line.expressiveUrl).toMatch(/^\/audio\/.+\.mp3$/);
+  expect(line.audioUrl).not.toBe(line.expressiveUrl);
+
+  const calls: { segmentId: string; delivery: string }[] = [];
+  await page.route("**/api/tts", (route) => {
+    calls.push(route.request().postDataJSON());
+    return route.fulfill({ json: { audioUrl: "/samples/en-rabbit.mp3" } });
+  });
+  await page.route(line.audioUrl, (route) =>
+    route.fulfill({ path: "public/samples/en-narrator.mp3", contentType: "audio/mpeg" }),
+  );
+  await page.goto(story + "?line=4");
+  const open = page.getByRole("button", { name: "Reader settings" });
+  const panel = page.getByRole("region", { name: "Performance" });
+  const delivery = panel.getByRole("combobox", { name: "Delivery for this line" });
+  const play = panel.getByRole("button", { name: "Preview line" });
+  const stop = panel.getByRole("button", { name: "Stop preview" });
+  await open.click();
+  await expect(panel.getByRole("button", { name: "Expressive" })).toHaveAttribute("aria-pressed", "true");
+  await expect(panel).toContainText("Oh dear!");
+  await expect(delivery.locator("option:checked")).toContainText("urgent");
+  await expect(page.locator("#voice-rabbit")).toHaveValue("deven_en_conversation");
+  const expressiveRequest = page.waitForRequest("**" + line.expressiveUrl);
+  await play.click();
+  await expressiveRequest;
+  await expect(stop).toBeVisible();
+  await panel.getByRole("button", { name: "Original" }).click();
+  await expect(stop).toBeHidden();
+  await expect(delivery).toBeHidden();
+  await expect(page.locator("#voice-rabbit")).toHaveValue("rustom_en_suspense");
+  const originalRequest = page.waitForRequest(line.audioUrl);
+  await play.click();
+  await originalRequest;
+  await expect(stop).toBeVisible();
+  expect(calls).toHaveLength(0);
+
+  await panel.getByRole("button", { name: "Expressive" }).click();
+  await delivery.selectOption("tense");
+  await play.click();
+  await expect(stop).toBeVisible();
+  expect(calls).toEqual([{ segmentId: line.id, delivery: "tense" }]);
+  await stop.click();
+  await page.getByRole("button", { name: "Back to book" }).click();
+  await page.getByRole("button", { name: "Play story" }).click();
+  await expect(page.getByRole("button", { name: "Pause story" })).toBeVisible();
+  await open.click();
+  expect(calls).toHaveLength(1);
+  await page.reload();
+  await open.click();
+  await expect(delivery).toHaveValue("tense");
+  await page.getByRole("button", { name: "Reset", exact: true }).click();
+  await expect(delivery).toHaveValue("");
+  await expect(panel.locator("option:checked")).toContainText("urgent");
+});
+
+test("the bundled Hindi scene uses the directed take without a live generation", async ({ request }) => {
+  const result = await request.get("/api/stories/6c6a48ac-2030-47ca-b226-d3e257f64992");
+  const { story: book } = await result.json();
+  const line = book.segments[9];
+  expect(line.direction).toBe("tender");
+  const response = await request.post("/api/tts", {
+    data: { segmentId: line.id, delivery: line.direction },
+  });
+  expect(await response.json()).toMatchObject({ audioUrl: line.expressiveUrl, cacheHit: true });
+  const invalid = await request.post("/api/tts", { data: { segmentId: line.id, delivery: "made-up" } });
+  expect(invalid.status()).toBe(400);
+});
+
+test("a failed reading can resume on the original line without losing its direction", async ({ page }) => {
+  const { story: book } = await (await page.request.get("/api/stories/" + story.split("/").pop())).json();
+  const line = book.segments[3];
+  let attempted = 0;
+  await page.route("**/api/tts", (route) => {
+    attempted++;
+    return route.fulfill({ status: 503, json: { error: "Live audio is paused." } });
+  });
+  await page.route(line.audioUrl, (route) =>
+    route.fulfill({ path: "public/samples/en-rabbit.mp3", contentType: "audio/mpeg" }),
+  );
+  await page.goto(story + "?line=4");
+  const settings = page.getByRole("button", { name: "Reader settings" });
+  const dialog = page.getByRole("dialog");
+  const delivery = dialog.getByRole("combobox", { name: "Delivery for this line" });
+  await settings.click();
+  await delivery.selectOption("tense");
+  await dialog.getByRole("button", { name: "Back to book" }).click();
+  await page.getByRole("button", { name: "Play story" }).click();
+  const error = page.locator(".player-dock").getByRole("alert");
+  await expect(error).toHaveText("Live audio is paused.");
+  const recording = page.waitForRequest(line.audioUrl);
+  await page.getByRole("button", { name: "Play original", exact: true }).click();
+  await recording;
+  await expect(page.getByRole("button", { name: "Pause story" })).toBeVisible();
+  await expect(page.getByText(/^Line 4 of/)).toBeVisible();
+  await expect(error).toHaveCount(0);
+  await settings.click();
+  await expect(dialog.getByRole("button", { name: "Original" })).toHaveAttribute("aria-pressed", "true");
+  await dialog.getByRole("button", { name: "Expressive" }).click();
+  await expect(delivery).toHaveValue("tense");
+  expect(attempted).toBe(1);
+});

@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "smoke": "tsx scripts/smoke-test.ts",
     "prewarm:translations": "tsx --env-file=.env.local scripts/prewarm-translations.ts",
+    "test:performance": "tsx --test tests/performance.unit.ts",
     "test:ui": "playwright test"
   },
   "dependencies": {

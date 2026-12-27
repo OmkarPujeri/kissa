@@ -8,6 +8,7 @@ const BOOKS_KEY = "kissa:books";
 const GOAL_KEY = "kissa:reading-goal-2027";
 
 export interface ReaderSession {
+  finished?: boolean;
   storyId: string;
   title: string;
   author?: string;
@@ -26,6 +27,49 @@ export interface MemoryCardData {
   savedAt: string;
   remembered: string[];
   missed: string[];
+  /** Spaced repetition mastery stage: 0 = New, 1 = 1d, 2 = 3d, 3 = 7d, 4 = Mastered */
+  masteryLevel?: number;
+  nextReviewAt?: string;
+  lastReviewedAt?: string;
+  reviewCount?: number;
+}
+
+export const MASTERY_INTERVAL_DAYS = [0, 1, 3, 7, 14] as const;
+
+export function getMasteryLabel(level = 0): string {
+  if (level >= 4) return "Mastered";
+  if (level === 3) return "7d stage";
+  if (level === 2) return "3d stage";
+  if (level === 1) return "1d stage";
+  return "New";
+}
+
+export function isCardDue(card: MemoryCardData, now = new Date()): boolean {
+  const level = card.masteryLevel ?? 0;
+  if (level >= 4) return false;
+  if (card.nextReviewAt) {
+    const dt = new Date(card.nextReviewAt);
+    if (!Number.isNaN(dt.getTime())) {
+      return dt.getTime() <= now.getTime();
+    }
+  }
+  if (card.savedAt) {
+    const saved = new Date(card.savedAt);
+    if (!Number.isNaN(saved.getTime())) {
+      return now.getTime() - saved.getTime() >= 24 * 60 * 60 * 1000;
+    }
+  }
+  return true;
+}
+
+export function formatNextReview(card: MemoryCardData, now = new Date()): string {
+  const level = card.masteryLevel ?? 0;
+  if (level >= 4) return "Mastered";
+  if (isCardDue(card, now)) return "Due for review";
+  if (!card.nextReviewAt) return "Due tomorrow";
+  const diffMs = new Date(card.nextReviewAt).getTime() - now.getTime();
+  const days = Math.max(1, Math.ceil(diffMs / (24 * 60 * 60 * 1000)));
+  return days === 1 ? "Review in 1d" : `Review in ${days}d`;
 }
 
 export interface MyChapterEntry {
@@ -72,6 +116,8 @@ export interface ReadingProgressSnapshot {
   activeToday: boolean;
   cardsCount: number;
   avgRecallPct: number | null;
+  dueCount: number;
+  masteredCount: number;
 }
 
 function localDayKey(date = new Date()): string {
@@ -141,13 +187,62 @@ export function loadMemoryCardForStory(storyId: string): MemoryCardData | null {
 export function saveMemoryCard(card: MemoryCardData): void {
   if (typeof window === "undefined") return;
   try {
-    const existing = loadMemoryCards().filter((c) => c.storyId !== card.storyId);
-    const updated = [card, ...existing].slice(0, 50);
+    const all = loadMemoryCards();
+    const prev = all.find((c) => c.storyId === card.storyId);
+    const existing = all.filter((c) => c.storyId !== card.storyId);
+    const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+    const enriched: MemoryCardData = {
+      ...card,
+      masteryLevel: card.masteryLevel ?? prev?.masteryLevel ?? 0,
+      nextReviewAt: card.nextReviewAt ?? prev?.nextReviewAt ?? tomorrow,
+      lastReviewedAt: card.lastReviewedAt ?? prev?.lastReviewedAt,
+      reviewCount: card.reviewCount ?? prev?.reviewCount ?? 0,
+    };
+    const updated = [enriched, ...existing].slice(0, 50);
     window.localStorage.setItem(CARDS_KEY, JSON.stringify(updated));
     recordReadingActivity(card.storyId);
   } catch {
     // ignore storage quota / privacy mode failures
   }
+}
+
+export function reviewMemoryCard(
+  storyId: string,
+  outcome: "got-it" | "again",
+): MemoryCardData[] {
+  const all = loadMemoryCards();
+  const now = new Date();
+  const updated = all.map((card) => {
+    if (card.storyId !== storyId) return card;
+    const currentLevel = card.masteryLevel ?? 0;
+    const nextLevel = outcome === "got-it" ? Math.min(4, currentLevel + 1) : 0;
+    const daysAhead = outcome === "got-it" ? MASTERY_INTERVAL_DAYS[nextLevel] : 1;
+    const nextReviewAt = new Date(
+      now.getTime() + daysAhead * 24 * 60 * 60 * 1000,
+    ).toISOString();
+    return {
+      ...card,
+      masteryLevel: nextLevel,
+      lastReviewedAt: now.toISOString(),
+      nextReviewAt,
+      reviewCount: (card.reviewCount ?? 0) + 1,
+    };
+  });
+
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.setItem(CARDS_KEY, JSON.stringify(updated));
+      recordReadingActivity(storyId);
+    } catch {
+      // ignore storage quota / privacy mode failures
+    }
+  }
+  return updated;
+}
+
+export function countDueCards(cards?: MemoryCardData[]): number {
+  const list = cards ?? loadMemoryCards();
+  return list.filter((c) => isCardDue(c)).length;
 }
 
 export function loadReadingGoal(): ReadingGoalData {
@@ -240,6 +335,8 @@ export function loadReadingProgress(): ReadingProgressSnapshot {
   const { streakDays, activeToday } = computeStreak(Array.from(allDays));
   const totalRemembered = cards.reduce((sum, c) => sum + c.remembered.length, 0);
   const totalPoints = cards.reduce((sum, c) => sum + c.remembered.length + c.missed.length, 0);
+  const dueCount = cards.filter((c) => isCardDue(c)).length;
+  const masteredCount = cards.filter((c) => (c.masteryLevel ?? 0) >= 4).length;
 
   return {
     year: goal.year,
@@ -249,6 +346,8 @@ export function loadReadingProgress(): ReadingProgressSnapshot {
     activeToday,
     cardsCount: cards.length,
     avgRecallPct: totalPoints > 0 ? Math.round((totalRemembered / totalPoints) * 100) : null,
+    dueCount,
+    masteredCount,
   };
 }
 

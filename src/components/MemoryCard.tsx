@@ -2,21 +2,22 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import {
+  formatNextReview,
+  getMasteryLabel,
+  isCardDue,
+  type MemoryCardData,
+} from "@/lib/memory";
 import { downloadMemoryCardPng, formatMemoryCardText } from "@/lib/memoryCardExport";
 
-export interface MemoryCardData {
-  storyId: string;
-  storyTitle: string;
-  savedAt: string;
-  remembered: string[];
-  missed: string[];
-}
+export type { MemoryCardData };
 
 export interface MemoryCardProps {
   card: MemoryCardData;
   author?: string;
   isSample?: boolean;
   compact?: boolean;
+  onReview?: (outcome: "got-it" | "again") => void;
   onClose?: () => void;
 }
 
@@ -36,13 +37,19 @@ export function MemoryCard({
   author,
   isSample = false,
   compact = false,
+  onReview,
   onClose,
 }: MemoryCardProps) {
   const dateLabel = formatCardDate(card.savedAt);
   const [copied, setCopied] = useState(false);
   const [downloaded, setDownloaded] = useState(false);
+  const [justReviewed, setJustReviewed] = useState<"got-it" | "again" | null>(null);
 
   const totalPoints = card.remembered.length + card.missed.length;
+  const masteryLevel = card.masteryLevel ?? 0;
+  const masteryLabel = getMasteryLabel(masteryLevel);
+  const nextReviewLabel = formatNextReview(card);
+  const dueNow = !isSample && isCardDue(card);
 
   const handleCopy = async () => {
     try {
@@ -61,48 +68,62 @@ export function MemoryCard({
     }
   };
 
+  const handleReviewClick = (outcome: "got-it" | "again") => {
+    if (!onReview) return;
+    onReview(outcome);
+    setJustReviewed(outcome);
+    window.setTimeout(() => setJustReviewed(null), 2200);
+  };
+
   return (
     <article
       className={[
-        "relative overflow-hidden rounded-xl bg-[#F6F1E7] text-[#181512] transition-shadow",
+        "relative overflow-hidden rounded-[20px] border border-border bg-book-page text-ink shadow-[var(--shadow-card)] transition-shadow",
         compact ? "p-5 sm:p-6" : "p-6 sm:p-7",
       ].join(" ")}
-      style={{
-        boxShadow:
-          "0 18px 40px -18px rgba(2, 6, 14, 0.72), 0 2px 6px rgba(2, 6, 14, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.75)",
-      }}
     >
-      {/* Subtle archival top rule */}
+      {/* Archival press header rule */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-[#181512]/85"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-ink/85"
       />
 
       {/* Header colophon */}
-      <header className="flex items-baseline justify-between gap-4 border-b border-[#DCD3C2] pb-3.5">
+      <header className="flex items-baseline justify-between gap-4 border-b border-border pb-3.5">
         <div className="min-w-0">
-          <h3 className="font-story text-[24px] leading-[1.14] tracking-[-0.02em] text-[#181512] text-balance sm:text-[26px]">
+          <h3 className="font-story text-[24px] leading-[1.15] tracking-[-0.02em] text-ink text-balance sm:text-[26px]">
             {card.storyTitle}
           </h3>
-          {author || isSample ? (
-            <p className="mt-1 text-[13px] text-[#5E554B]">
-              {author ? author : null}
-              {author && isSample ? " · " : null}
-              {isSample ? "Sample card" : null}
-            </p>
-          ) : null}
+          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[12px] text-muted">
+            {author ? <span>{author}</span> : null}
+            {isSample ? <span>Sample card</span> : null}
+            {!isSample ? (
+              <span
+                className={[
+                  "inline-flex items-center rounded-full px-2 py-0.5 font-mono text-[10.5px] font-medium",
+                  masteryLevel >= 4
+                    ? "bg-[var(--hl-c-bg)] text-[var(--hl-c-text)]"
+                    : dueNow
+                      ? "bg-[var(--hl-a-bg)] text-[var(--hl-a-text)]"
+                      : "bg-paper-elevated text-muted",
+                ].join(" ")}
+              >
+                {masteryLabel} · {nextReviewLabel}
+              </span>
+            ) : null}
+          </div>
         </div>
 
         <div className="shrink-0 text-right">
           {totalPoints > 0 ? (
-            <p className="font-mono text-[12px] font-medium text-[#1F5E43] tabular-nums">
+            <p className="font-mono text-[12px] font-medium text-[var(--hl-c-text)] tabular-nums">
               {card.remembered.length}/{totalPoints} recalled
             </p>
           ) : null}
           {dateLabel ? (
             <time
               dateTime={card.savedAt}
-              className="mt-0.5 block text-[12px] text-[#6E6458] tabular-nums"
+              className="mt-0.5 block font-mono text-[11px] text-ink-muted tabular-nums"
             >
               {dateLabel}
             </time>
@@ -110,14 +131,13 @@ export function MemoryCard({
         </div>
       </header>
 
-      {/* Crisp editorial takeaway ledger */}
-      <div className="divide-y divide-[#E5DDD0]">
-        {/* Remembered */}
+      {/* Editorial takeaway ledger */}
+      <div className="divide-y divide-border">
         <section aria-label="What you remembered" className="py-4">
-          <h4 className="mb-2.5 flex items-center gap-2 text-[12px] font-semibold tracking-[0.02em] text-[#1F5E43]">
+          <h4 className="mb-2.5 flex items-center gap-2 font-mono text-[11px] font-medium text-[var(--hl-c-text)]">
             <svg
-              width="14"
-              height="14"
+              width="13"
+              height="13"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -133,31 +153,30 @@ export function MemoryCard({
           </h4>
 
           {card.remembered.length > 0 ? (
-            <ul className="space-y-2 text-[14.5px] leading-[1.58] text-[#221E1A]">
+            <ul className="space-y-2 text-[14.5px] leading-[1.6] text-ink">
               {card.remembered.map((item, idx) => (
                 <li key={`${idx}-${item}`} className="flex items-start gap-2.5">
                   <span
                     aria-hidden="true"
-                    className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#1F5E43]"
+                    className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--hl-c-accent)]"
                   />
                   <span className="text-pretty">{item}</span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="text-[14px] leading-relaxed text-[#6E6458]">
+            <p className="text-[14px] leading-relaxed text-muted">
               No points matched yet. Revisit the chapter to lock them in.
             </p>
           )}
         </section>
 
-        {/* Worth revisiting */}
         {card.missed.length > 0 ? (
           <section aria-label="Worth revisiting" className="py-4">
-            <h4 className="mb-2.5 flex items-center gap-2 text-[12px] font-semibold tracking-[0.02em] text-[#9A4D17]">
+            <h4 className="mb-2.5 flex items-center gap-2 font-mono text-[11px] font-medium text-[var(--hl-narrator-text)]">
               <svg
-                width="14"
-                height="14"
+                width="13"
+                height="13"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -173,12 +192,12 @@ export function MemoryCard({
               <span>To revisit next time</span>
             </h4>
 
-            <ul className="space-y-2 text-[14.5px] leading-[1.58] text-[#3B332B]">
+            <ul className="space-y-2 text-[14.5px] leading-[1.6] text-muted">
               {card.missed.map((item, idx) => (
                 <li key={`${idx}-${item}`} className="flex items-start gap-2.5">
                   <span
                     aria-hidden="true"
-                    className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#9A4D17]"
+                    className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--hl-narrator-accent)]"
                   />
                   <span className="text-pretty">{item}</span>
                 </li>
@@ -186,19 +205,60 @@ export function MemoryCard({
             </ul>
           </section>
         ) : (
-          <p className="py-3.5 text-[13.5px] font-medium text-[#1F5E43]">
+          <p className="py-3.5 text-[13.5px] font-medium text-[var(--hl-c-text)]">
             Every key point recalled cleanly.
           </p>
         )}
       </div>
 
-      {/* Quiet editorial footer controls */}
-      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#DCD3C2] pt-3.5 text-[12.5px]">
+      {/* Dec 27: Spaced Repetition Mastery Controls */}
+      {onReview && !isSample ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border py-3.5">
+          <div className="flex items-center gap-1.5" aria-label={`Mastery stage ${masteryLevel} of 4`}>
+            {[0, 1, 2, 3].map((step) => (
+              <span
+                key={step}
+                className={[
+                  "h-1.5 w-5 rounded-full transition-colors",
+                  step < masteryLevel ? "bg-ink" : "bg-border-strong",
+                ].join(" ")}
+              />
+            ))}
+            <span className="ml-1.5 font-mono text-[10.5px] text-ink-muted tabular-nums">
+              {justReviewed === "got-it"
+                ? "Advanced"
+                : justReviewed === "again"
+                  ? "Reset to 1d"
+                  : masteryLabel}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => handleReviewClick("again")}
+              className="inline-flex h-8 cursor-pointer items-center rounded-full border border-border-strong bg-surface px-3 text-[12px] font-medium text-muted transition-colors hover:text-ink"
+            >
+              Review again
+            </button>
+            <button
+              type="button"
+              onClick={() => handleReviewClick("got-it")}
+              className="inline-flex h-8 cursor-pointer items-center rounded-full bg-accent px-3.5 text-[12px] font-medium text-accent-ink transition-colors hover:bg-accent-hover"
+            >
+              {masteryLevel >= 4 ? "Keep sharp" : "Got it · Advance"}
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Editorial footer controls */}
+      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3.5 text-[12.5px]">
         <div className="flex flex-wrap items-center gap-4">
           <button
             type="button"
             onClick={handleDownload}
-            className="inline-flex min-h-[32px] cursor-pointer items-center gap-1.5 font-medium text-[#181512] transition-opacity hover:opacity-65"
+            className="inline-flex min-h-[32px] cursor-pointer items-center gap-1.5 font-medium text-ink transition-opacity hover:opacity-65"
           >
             <svg
               width="13"
@@ -221,7 +281,7 @@ export function MemoryCard({
           <button
             type="button"
             onClick={() => void handleCopy()}
-            className="inline-flex min-h-[32px] cursor-pointer items-center font-medium text-[#5E554B] transition-colors hover:text-[#181512]"
+            className="inline-flex min-h-[32px] cursor-pointer items-center font-medium text-muted transition-colors hover:text-ink"
           >
             <span>{copied ? "Copied" : "Copy text"}</span>
           </button>
@@ -231,20 +291,20 @@ export function MemoryCard({
           <div className="flex items-center gap-3">
             <Link
               href="/cards"
-              className="font-medium text-[#5E554B] underline underline-offset-4 transition-colors hover:text-[#181512]"
+              className="font-medium text-muted underline underline-offset-4 transition-colors hover:text-ink"
             >
               All cards
             </Link>
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex h-8 cursor-pointer items-center rounded-full bg-[#181512] px-4 text-[12px] font-medium text-[#F6F1E7] transition-colors hover:bg-[#2F2923]"
+              className="inline-flex h-8 cursor-pointer items-center rounded-full bg-accent px-4 text-[12px] font-medium text-accent-ink transition-colors hover:bg-accent-hover"
             >
               Done
             </button>
           </div>
         ) : (
-          <span className="font-story text-[13px] italic text-[#7B7063]">kissa</span>
+          <span className="font-story text-[13px] italic text-ink-muted">kissa</span>
         )}
       </footer>
     </article>

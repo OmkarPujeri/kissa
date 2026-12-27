@@ -117,25 +117,31 @@ export function downloadMemoryCardPng(card: MemoryCardData): boolean {
   const ctx = canvas.getContext("2d");
   if (!ctx) return false;
 
-  // Midnight studio mat
-  ctx.fillStyle = "#08111E";
+  // Warm Readwise editorial paper mat
+  ctx.fillStyle = "#F2EFE9";
   ctx.fillRect(0, 0, width, totalHeight);
 
-  // Soft card drop shadow
+  // Soft grounded paper shadow
   ctx.save();
-  ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
-  ctx.shadowBlur = 44;
-  ctx.shadowOffsetY = 18;
+  ctx.shadowColor = "rgba(26, 25, 24, 0.14)";
+  ctx.shadowBlur = 36;
+  ctx.shadowOffsetY = 14;
   drawRoundedRect(ctx, outerPad, outerPad, cardWidth, cardHeight, 24);
-  ctx.fillStyle = "#F6F1E7";
+  ctx.fillStyle = "#FDFBF7";
   ctx.fill();
   ctx.restore();
+
+  // Crisp hairline card border
+  drawRoundedRect(ctx, outerPad, outerPad, cardWidth, cardHeight, 24);
+  ctx.strokeStyle = "#E6E2D8";
+  ctx.lineWidth = 2;
+  ctx.stroke();
 
   // Top dark press bar
   ctx.save();
   drawRoundedRect(ctx, outerPad, outerPad, cardWidth, cardHeight, 24);
   ctx.clip();
-  ctx.fillStyle = "#181512";
+  ctx.fillStyle = "#1A1918";
   ctx.fillRect(outerPad, outerPad, cardWidth, 8);
   ctx.restore();
 

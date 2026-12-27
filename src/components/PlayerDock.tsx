@@ -9,6 +9,7 @@ interface PlayerDockProps {
   lineProgress: number;
   status: PlayerStatus;
   error: string | null;
+  originalRecording?: { resetsCast: boolean; play: () => void };
   currentSpeakerName: string;
   playbackRate: number;
   disabled: boolean;
@@ -26,6 +27,7 @@ export function PlayerDock({
   lineProgress,
   status,
   error,
+  originalRecording,
   currentSpeakerName,
   disabled,
   playbackRate,
@@ -54,9 +56,19 @@ export function PlayerDock({
         </div>
       )}
       {error && (
-        <p role="alert" className="mx-auto max-w-xl px-4 pt-2 text-center text-sm text-danger">
-          {error}
-        </p>
+        <div className="mx-auto max-w-xl px-4 pt-2 text-center text-sm">
+          <p role="alert" className="text-danger">{error}</p>
+          {originalRecording && (
+            <button
+              type="button"
+              className="min-h-10 font-medium underline underline-offset-4"
+              disabled={disabled}
+              onClick={originalRecording.play}
+            >
+              {originalRecording.resetsCast ? "Reset voices and pace, then play original" : "Play original"}
+            </button>
+          )}
+        </div>
       )}
       <div className="player-row">
         <div className="player-meta">

@@ -15,6 +15,7 @@ export interface RecallPanelProps {
   storyId: string;
   storyTitle: string;
   language: LanguageCode;
+  narrator?: string;
   questions: RecallQuestionItem[];
   onComplete: (card: MemoryCardData) => void;
   onClose?: () => void;
@@ -69,6 +70,7 @@ export function RecallPanel({
   storyId,
   storyTitle,
   language,
+  narrator,
   questions,
   onComplete,
   onClose,
@@ -140,6 +142,7 @@ export function RecallPanel({
       const form = new FormData();
       form.append("questionId", currentQuestion.id);
       form.append("language", language);
+      if (narrator) form.append("speaker", narrator);
       if (input.audio) {
         const ext = input.audio.type.includes("mp4") ? "mp4" : "webm";
         form.append("audio", input.audio, `recall.${ext}`);
@@ -191,7 +194,7 @@ export function RecallPanel({
         setErrorMessage("Could not reach the server. Check your connection and try again.");
       }
     },
-    [currentQuestion, ensureAudio, language, questionIndex, stopAudio],
+    [currentQuestion, ensureAudio, language, narrator, questionIndex, stopAudio],
   );
 
   const handleStartSpeaking = useCallback(async () => {

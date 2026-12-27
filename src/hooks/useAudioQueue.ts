@@ -16,8 +16,8 @@ interface UseAudioQueueOptions {
   paceOverrides?: Record<string, number>;
 }
 
-function makeCacheKey(segmentId: string, language: LanguageCode, speaker?: string, pace?: number): string {
-  return `${segmentId}|${language}|${speaker ?? ""}|${pace !== undefined ? pace.toFixed(2) : ""}`;
+function makeCacheKey(segment: SegmentItem, language: LanguageCode, speaker?: string, pace?: number): string {
+  return `${segment.id}|${segment.delivery ?? "original"}|${language}|${speaker ?? ""}|${pace !== undefined ? pace.toFixed(2) : ""}`;
 }
 
 export function useAudioQueue({
@@ -57,7 +57,7 @@ export function useAudioQueue({
     if (activeLanguage === storyLanguage) {
       for (const seg of segments) {
         if (seg.audioUrl) {
-          urlCacheRef.current.set(makeCacheKey(seg.id, storyLanguage), seg.audioUrl);
+          urlCacheRef.current.set(makeCacheKey(seg, storyLanguage), seg.audioUrl);
         }
       }
     }
@@ -107,7 +107,7 @@ export function useAudioQueue({
       const paceOverride = paceOverridesRef.current[segment.speakerId];
       const isDefault = lang === storyLanguage && !speakerOverride && paceOverride === undefined;
 
-      const cacheKey = makeCacheKey(segment.id, lang, speakerOverride, paceOverride);
+      const cacheKey = makeCacheKey(segment, lang, speakerOverride, paceOverride);
       const cached = urlCacheRef.current.get(cacheKey) ?? (isDefault ? segment.audioUrl : null);
       if (cached) {
         urlCacheRef.current.set(cacheKey, cached);
@@ -119,6 +119,7 @@ export function useAudioQueue({
         payload.language = lang;
         payload.text = segment.text;
       }
+      if (segment.delivery) payload.delivery = segment.delivery;
       if (speakerOverride) payload.speaker = speakerOverride;
       if (paceOverride !== undefined) payload.pace = paceOverride;
 
@@ -153,7 +154,7 @@ export function useAudioQueue({
         const next = list[fromIndex + offset];
         if (!next) continue;
         const key = makeCacheKey(
-          next.id,
+          next,
           lang,
           voiceOverridesRef.current[next.speakerId],
           paceOverridesRef.current[next.speakerId],
@@ -171,9 +172,9 @@ export function useAudioQueue({
   );
 
   const playSegmentAt = useCallback(
-    async (index: number, resume = false) => {
+    async (index: number, resume = false, original?: SegmentItem) => {
       const list = segmentsRef.current;
-      const segment = list[index];
+      const segment = original ?? list[index];
       if (!segment) {
         setStatus("ended");
         return;
@@ -195,7 +196,9 @@ export function useAudioQueue({
       audio.ontimeupdate = null;
 
       try {
-        const url = await resolveAudioUrl(segment);
+        // Recovery starts in the tap handler, before the new cast has rendered.
+        // Bypass the failed take and its cache key for this first line.
+        const url = original?.audioUrl ?? await resolveAudioUrl(segment);
         if (token !== playTokenRef.current) return;
 
         if (audio.src !== new URL(url, location.href).href || audio.error) {
@@ -225,7 +228,7 @@ export function useAudioQueue({
           pauseTimerRef.current = window.setTimeout(() => {
             if (token !== playTokenRef.current) return;
             void playFnRef.current(nextIdx);
-          }, segment.pauseAfterMs);
+          }, segment.pauseAfterMs / playbackRateRef.current);
         };
 
         audio.onerror = () => {
@@ -238,7 +241,7 @@ export function useAudioQueue({
         await audio.play();
         if (token !== playTokenRef.current) return;
         setStatus("playing");
-        prefetchAhead(index);
+        if (!original) prefetchAhead(index);
       } catch (err) {
         if (token !== playTokenRef.current) return;
         setStatus("error");
@@ -313,6 +316,7 @@ export function useAudioQueue({
     playbackRate,
     lineProgress,
     setPlaybackRate,
+    resolveAudioUrl,
     playSegmentAt,
     pause,
     togglePlay,

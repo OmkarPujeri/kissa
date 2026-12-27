@@ -24,6 +24,8 @@ import {
   type MemoryCardData,
   type MultiPartBook,
 } from "@/lib/memory";
+import { lineGap, type Delivery, DELIVERIES } from "@/lib/performance";
+import { castVoices } from "@/lib/voices";
 import { LanguageCodeSchema, type LanguageCode } from "@/lib/schema";
 import { resolveCharacterColor, type SegmentItem, type StoryDetail } from "@/lib/types";
 
@@ -81,7 +83,8 @@ export function StoryReader({ story, author, coverImage, editionLabel }: StoryRe
   const [translatingLang, setTranslatingLang] = useState<LanguageCode | null>(null);
   const [translateError, setTranslateError] = useState<string | null>(null);
 
-  // Voice & Pace Director overrides
+  const [expressive, setExpressive] = useState(story.defaultExpressive);
+  const [deliveryOverrides, setDeliveryOverrides] = useState<Record<string, Delivery>>({});
   const [voiceOverrides, setVoiceOverrides] = useState<Record<string, string>>({});
   const [paceOverrides, setPaceOverrides] = useState<Record<string, number>>({});
   const [multiPartMatch, setMultiPartMatch] = useState<{
@@ -100,16 +103,25 @@ export function StoryReader({ story, author, coverImage, editionLabel }: StoryRe
 
   const sessionHydratedRef = useRef(false);
 
+  const cast = useMemo(() => castVoices(
+    story.characters, activeLanguage, expressive, activeLanguage === story.language ? story.slug : undefined,
+  ), [story.characters, activeLanguage, expressive, story.language, story.slug]);
+
   const activeSegments = useMemo<SegmentItem[]>(() => {
-    if (activeLanguage === story.language) return story.segments;
+    const originalLanguage = activeLanguage === story.language;
     const textMap = translatedByLang[activeLanguage];
-    if (!textMap) return story.segments;
-    return story.segments.map((seg) => ({
-      ...seg,
-      text: textMap[seg.id] ?? seg.text,
-      audioUrl: null,
-    }));
-  }, [activeLanguage, story.language, story.segments, translatedByLang]);
+    return story.segments.map((seg) => {
+      const delivery = expressive ? deliveryOverrides[seg.id] ?? seg.direction : undefined;
+      const audioUrl = delivery ? (delivery === seg.direction ? seg.expressiveUrl : null) : seg.audioUrl;
+      return {
+        ...seg,
+        delivery,
+        text: originalLanguage ? seg.text : textMap?.[seg.id] ?? seg.text,
+        audioUrl: originalLanguage ? audioUrl : null,
+        pauseAfterMs: lineGap(seg.pauseAfterMs, delivery),
+      };
+    });
+  }, [activeLanguage, deliveryOverrides, expressive, story.language, story.segments, translatedByLang]);
 
   const queue = useAudioQueue({
     storyId: story.id,
@@ -244,6 +256,12 @@ export function StoryReader({ story, author, coverImage, editionLabel }: StoryRe
 
       const savedSession = loadReaderSession(story.id);
       if (savedSession) {
+        if (typeof savedSession.expressive === "boolean") setExpressive(savedSession.expressive);
+        if (savedSession.deliveryOverrides) {
+          setDeliveryOverrides(Object.fromEntries(
+            Object.entries(savedSession.deliveryOverrides).filter(([, value]) => DELIVERIES.includes(value)),
+          ));
+        }
         if (
           (!params.has("lang") || params.get("lang") === savedSession.activeLanguage) &&
           savedSession.voiceOverrides
@@ -344,6 +362,8 @@ export function StoryReader({ story, author, coverImage, editionLabel }: StoryRe
     if (!sessionHydratedRef.current || translatingLang) return;
     if (story.segments.length === 0) return;
     const hasCustomPrefs =
+      expressive !== story.defaultExpressive ||
+      Object.keys(deliveryOverrides).length > 0 ||
       activeLanguage !== story.language ||
       Object.keys(voiceOverrides).length > 0 ||
       Object.keys(paceOverrides).length > 0;
@@ -361,12 +381,17 @@ export function StoryReader({ story, author, coverImage, editionLabel }: StoryRe
       activeLanguage,
       voiceOverrides,
       paceOverrides,
+      expressive,
+      deliveryOverrides,
       updatedAt: new Date().toISOString(),
     });
   }, [
     activeLanguage,
     author,
     coverImage,
+    deliveryOverrides,
+    expressive,
+    story.defaultExpressive,
     paceOverrides,
     queue.currentIndex,
     queue.status,
@@ -457,9 +482,7 @@ export function StoryReader({ story, author, coverImage, editionLabel }: StoryRe
     form.append("index", String(queue.currentIndex));
     form.append("mode", "recap");
     form.append("language", activeLanguage);
-    if (voiceOverrides.narrator) {
-      form.append("speaker", voiceOverrides.narrator);
-    }
+    form.append("speaker", voiceOverrides.narrator ?? cast.narrator);
     if (paceOverrides.narrator !== undefined) {
       form.append("pace", String(paceOverrides.narrator));
     }
@@ -502,6 +525,7 @@ export function StoryReader({ story, author, coverImage, editionLabel }: StoryRe
     stopReplyAudio,
     story.id,
     voiceOverrides.narrator,
+    cast.narrator,
   ]);
 
   // Shareable deep-link (?line=N&lang=XX)
@@ -533,9 +557,7 @@ export function StoryReader({ story, author, coverImage, editionLabel }: StoryRe
       form.append("index", String(queue.currentIndex));
       form.append("characterId", selectedCharacterId);
       form.append("language", activeLanguage);
-      if (voiceOverrides[selectedCharacterId]) {
-        form.append("speaker", voiceOverrides[selectedCharacterId]);
-      }
+      form.append("speaker", voiceOverrides[selectedCharacterId] ?? cast[selectedCharacterId]);
       if (paceOverrides[selectedCharacterId] !== undefined) {
         form.append("pace", String(paceOverrides[selectedCharacterId]));
       }
@@ -582,6 +604,7 @@ export function StoryReader({ story, author, coverImage, editionLabel }: StoryRe
     },
     [
       activeLanguage,
+      cast,
       ensureReplyAudio,
       paceOverrides,
       playFiller,
@@ -758,6 +781,8 @@ export function StoryReader({ story, author, coverImage, editionLabel }: StoryRe
 
   const currentSeg = story.segments[queue.currentIndex];
   const currentSpeaker = characterMap.get(currentSeg?.speakerId ?? "");
+  const canUseOriginal = queue.error && activeLanguage === story.language && currentSeg?.audioUrl &&
+    (expressive || voiceOverrides[currentSeg.speakerId] || paceOverrides[currentSeg.speakerId] !== undefined);
   const canRecall = story.recallQuestions.length > 0;
 
   return (
@@ -991,6 +1016,18 @@ export function StoryReader({ story, author, coverImage, editionLabel }: StoryRe
             </div>
             <DirectorPanel
               characters={story.characters}
+              cast={cast}
+              expressive={expressive}
+              currentIndex={queue.currentIndex}
+              deliveryOverrides={deliveryOverrides}
+              onChangeReading={setExpressive}
+              onChangeDelivery={(id, delivery) => setDeliveryOverrides((prev) => {
+                const next = { ...prev };
+                if (delivery) next[id] = delivery;
+                else delete next[id];
+                return next;
+              })}
+              resolveLine={queue.resolveAudioUrl}
               segments={activeSegments}
               activeLanguage={activeLanguage}
               voiceOverrides={voiceOverrides}
@@ -1002,6 +1039,7 @@ export function StoryReader({ story, author, coverImage, editionLabel }: StoryRe
               onResetAll={() => {
                 setVoiceOverrides({});
                 setPaceOverrides({});
+                setDeliveryOverrides({});
               }}
             />
           </>
@@ -1022,6 +1060,7 @@ export function StoryReader({ story, author, coverImage, editionLabel }: StoryRe
                 storyId={story.id}
                 storyTitle={story.title}
                 language={activeLanguage}
+                narrator={voiceOverrides.narrator ?? cast.narrator}
                 questions={questions ?? story.recallQuestions}
                 onComplete={handleRecallComplete}
                 onClose={closePanel}
@@ -1035,6 +1074,15 @@ export function StoryReader({ story, author, coverImage, editionLabel }: StoryRe
         totalSegments={story.segments.length}
         status={queue.status}
         error={queue.error}
+        originalRecording={canUseOriginal ? {
+          resetsCast: Object.keys(voiceOverrides).length > 0 || Object.keys(paceOverrides).length > 0,
+          play: () => {
+            setExpressive(false);
+            setVoiceOverrides({});
+            setPaceOverrides({});
+            void queue.playSegmentAt(queue.currentIndex, false, currentSeg);
+          },
+        } : undefined}
         lineProgress={queue.lineProgress}
         disabled={!!translatingLang || activeSegments.length === 0}
         onAsk={handleOpenAsk}

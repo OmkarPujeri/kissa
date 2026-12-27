@@ -1,3 +1,4 @@
+import type { Delivery } from "./performance";
 import type { Character, CharacterColor, LanguageCode } from "./schema";
 
 export interface StorySummary {
@@ -19,6 +20,10 @@ export interface SegmentItem {
   pace: number;
   pauseAfterMs: number;
   audioUrl: string | null;
+  direction: Delivery;
+  expressiveUrl: string | null;
+  /** Set only on the listener's active, directed take. */
+  delivery?: Delivery;
 }
 
 // Public recall question shape; never includes key_points (server-side only).
@@ -29,6 +34,8 @@ export interface RecallQuestionPublic {
 }
 
 export interface StoryDetail {
+  defaultExpressive: boolean;
+  slug?: string;
   id: string;
   title: string;
   language: LanguageCode;

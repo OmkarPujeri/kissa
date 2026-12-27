@@ -1,4 +1,8 @@
 import { z } from "zod";
+import { DELIVERIES, ROLES } from "./performance";
+
+export const DeliverySchema = z.enum(DELIVERIES);
+export const VoiceRoleSchema = z.enum(ROLES);
 
 export const SarvamLanguageCodeSchema = z.enum(["en-IN", "hi-IN", "mr-IN"]);
 export type SarvamLanguageCode = z.infer<typeof SarvamLanguageCodeSchema>;
@@ -28,6 +32,7 @@ export const CharacterSchema = z.object({
   persona: z.string().min(1).max(300),
   archetype: ArchetypeSchema,
   color: CharacterColorSchema.optional(),
+  role: VoiceRoleSchema.optional(),
 });
 export type Character = z.infer<typeof CharacterSchema>;
 

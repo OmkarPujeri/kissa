@@ -1,192 +1,147 @@
 <div align="center">
-  <img src="./public/kissa-mark.png" alt="Kissa logo" width="84" height="84" />
+  <img src="./public/kissa-mark.png" alt="" width="68" height="68" />
   <h1>Kissa</h1>
-  <p><strong>Finish more books, and actually remember them. Full-cast audiobooks in 4 languages with spoken recall, Memory Cards, and spoiler-free character Q&amp;A.</strong></p>
-
+  <p><strong>Audiobooks you can talk to.</strong></p>
+  <p>Pause a chapter, ask a character a question and hear their reply.<br />Listen in English, Hindi, Marathi or Hinglish.</p>
   <p>
-    <a href="https://kissa-sarvam.vercel.app"><img src="https://img.shields.io/badge/Live_Demo-kissa--sarvam.vercel.app-F4C95D?style=for-the-badge&logo=vercel&logoColor=08111E" alt="Live Demo" /></a>
-    <a href="https://kissa-sarvam.vercel.app/kissa-launch.mp4"><img src="https://img.shields.io/badge/Launch_Video-45s_with_Audio-F59E0B?style=for-the-badge&logo=vercel&logoColor=08111E" alt="Launch Video" /></a>
-    <img src="https://img.shields.io/badge/Next.js-16-08111E?style=for-the-badge&logo=next.js&logoColor=F4EFE6" alt="Next.js 16" />
-    <img src="https://img.shields.io/badge/React-19-08111E?style=for-the-badge&logo=react&logoColor=60A5FA" alt="React 19" />
-    <img src="https://img.shields.io/badge/Sarvam_AI-Full_Stack-08111E?style=for-the-badge" alt="Sarvam AI" />
-    <img src="https://img.shields.io/badge/Supabase-Postgres_%26_Storage-08111E?style=for-the-badge&logo=supabase&logoColor=34D399" alt="Supabase" />
+    <strong><a href="https://kissa-sarvam.vercel.app">Try Kissa</a></strong> ·
+    <a href="https://kissa-sarvam.vercel.app/listen">Library</a> ·
+    <a href="https://kissa-sarvam.vercel.app/create">Create</a> ·
+    <a href="#run-locally">Local setup</a>
   </p>
+  <a href="https://kissa-sarvam.vercel.app/kissa-launch.mp4">
+    <img src="./public/kissa-launch.jpg" alt="Watch the Kissa launch film. A page turns in Alice’s Adventures in Wonderland." width="100%" />
+  </a>
+  <p><a href="https://kissa-sarvam.vercel.app/kissa-launch.mp4"><strong>Watch video</strong></a> · <a href="./public/kissa-launch.mp4?raw=true">Download MP4</a> · 40 seconds · 1080p</p>
 </div>
 
-<p align="center">
-  <img src="./public/kissa-demo.gif" alt="Kissa animated product preview built with HyperFrames" width="100%" />
-  <br />
-  <sub><a href="https://kissa-sarvam.vercel.app/kissa-launch.mp4">Watch full 45s HD launch video with real 4-language Sarvam audio →</a></sub>
-</p>
+## Try the scene from the film
 
----
+> “Why did you follow the rabbit?”
 
-## Why Kissa
+1. On the [home page](https://kissa-sarvam.vercel.app), press **Play sample**. Switch languages to hear the same line four ways.
+2. Choose **Open chapter** or [jump to the moment Alice follows the rabbit](https://kissa-sarvam.vercel.app/story/0b7eddca-43d8-4752-9486-c6be35519b2d?line=6&lang=en-IN).
+3. Select **Ask a character** (**Ask** on a phone), choose **Alice** and type or speak the question. Her answer plays in her voice.
+4. Select **Back to book** and resume. When the chapter ends, choose **Start recall** to save a [Memory Card](https://kissa-sarvam.vercel.app/cards).
 
-Most audiobooks are read by a single monotone voice, locked to one language, and completely passive. Kissa turns any chapter or book page into a **multi-voice interactive performance** built natively for Indian and English readers:
+The film uses Kissa’s four sample recordings and an excerpt from Alice’s reply, all voiced by Sarvam AI. Each reply is generated when you ask. To avoid spoilers, the [Ask route](./src/app/api/ask/route.ts) reads the chapter only up to your current line.
 
-| Core Pillar | Route | What You Can Do |
-|---|---|---|
-| **Create Multi-Part Audiobooks** | [`/create`](https://kissa-sarvam.vercel.app/create) | Upload a multi-page PDF, snap a page, or paste up to 48,000 characters. Kissa splits long books into parts, locks one consistent cast across them, and generates each part lazily when you reach it in **English, Hindi, Hinglish, or Marathi**. |
-| **Listen to Full Casts** | [`/listen`](https://kissa-sarvam.vercel.app/listen) | Browse 13 authentic public-domain excerpts, labelled adaptations, and a Kissa Original with consistent typographic covers, Continue Listening resume, synchronized highlighting, 2-segment prefetching, and keyboard shortcuts (`Space`, `←/→`, `A`). |
-| **Switch Languages Mid-Chapter** | `/story/[id]` | Tap the Translate menu in the reader header to switch any chapter live between **English, Hindi, Marathi, and Hinglish** backed by DB-cached translations while preserving character voices and spoiler guards. |
-| **Voice & Pace Director** | `/story/[id]` | Swap any character's Bulbul v4 Flash voice persona and tune speaking pace (`0.85x` to `1.25x`) with single-line audition previews and persistent per-book preferences. |
-| **Spoken Recall, Streak & Spoiler Lock** | [`/interact`](https://kissa-sarvam.vercel.app/interact) · [`/cards`](https://kissa-sarvam.vercel.app/cards) | Upcoming lines stay blurred under **Spoiler Lock** while you ask characters questions by voice. Finish each part with a spoken recall to earn an archival **Memory Card** and grow your **2027 reading streak**. |
+## Reading and listening
 
----
+| What you can do | How it works |
+| --- | --- |
+| Bring your own chapter | [Create](https://kissa-sarvam.vercel.app/create) accepts a PDF or page photo up to 10 MB, or up to 48,000 characters of text. Kissa splits longer works into parts and keeps the cast consistent as you open each part. |
+| Listen to a full cast | Pick from [13 library titles](https://kissa-sarvam.vercel.app/listen). Follow the highlighted text, tap a line to play it or change language mid-chapter. A shared link preserves the line and language. |
+| Make the reader yours | Choose Paper, Dark or E-ink. Add rain, a fireplace, night sounds or library ambience. Preview a character’s voice and set their pace from 0.85× to 1.25×. |
+| Return to a passage | Use the ribbon to bookmark your place or select words to highlight them. **Saved** shows your bookmark and highlights for the current language. **Catch me up** recaps the story so far. |
+| Review what you remember | Speak or type your answers. A Memory Card records what you remembered and missed. Successful reviews progress through one, three and seven days before mastery. |
 
-## 4-Language Native Experience
+On a keyboard, press **Space** to play or pause, **←** or **→** to move one line, and **A** to ask a question.
 
-Kissa is engineered for how India actually reads and listens:
+## How Kissa works
 
-- **English (`en-IN`)**: Indian English full-cast narration and dialogue.
-- **Hindi (`hi-IN`)**: Devanagari script with expressive Bulbul v4 Flash character personas and native Mayura translation.
-- **Marathi (`mr-IN`)**: Dedicated Marathi narration and character voices (e.g., *Shyamchi Aai*) with native Mayura translation.
-- **Hinglish (`hinglish`)**: Conversational Hindi + English code-mixing adapted through Sarvam 105B (Devanagari + Latin script) so dialogue sounds natural rather than literal.
-
----
-
-## Sarvam AI Full-Stack Architecture
-
-Every Sarvam API call runs strictly on the server under [`src/lib/sarvam/`](src/lib/sarvam/) with exponential backoff on `429`/`503` and graceful `402` credit-exhaustion handling:
-
-| Capability | Sarvam Model | Purpose in Kissa | Module |
-|---|---|---|---|
-| **Multi-Voice TTS** | `bulbul:v4-flash` | Character narration, Director single-line previews, and spoken Q&A replies | [`src/lib/sarvam/tts.ts`](src/lib/sarvam/tts.ts) |
-| **Reasoning & Casting LLM** | `sarvam-105b-conversations` | Character casting, dialogue scripting, natural Hinglish adaptation, spoiler-safe Q&A, and recall grading | [`src/lib/sarvam/llm.ts`](src/lib/sarvam/llm.ts) |
-| **Multilingual STT** | `saaras:v4` (`codemix`) | Transcribes voice questions and recall answers in English, Hindi, Hinglish, and Marathi | [`src/lib/sarvam/stt.ts`](src/lib/sarvam/stt.ts) |
-| **Translation** | `mayura:v1` + `sarvam-105b-conversations` | Mid-chapter language switching (Mayura for English, Hindi, Marathi; Sarvam 105B for Hinglish) with Postgres caching | [`src/lib/sarvam/translate.ts`](src/lib/sarvam/translate.ts) |
-| **Document AI** | `sarvam-vision-v1` | Extracts clean chapter text from uploaded PDFs and book page photos (`/api/scan`) | [`src/lib/sarvam/vision.ts`](src/lib/sarvam/vision.ts) |
+The Next.js 16 app uses React 19 for the reader and player. Server routes handle Sarvam requests, store the script in Supabase and return audio URLs to the browser.
 
 ```mermaid
 flowchart LR
-  Browser["Next.js Client<br/>Audio Queue · MediaRecorder · Director Controls · localStorage"]
-  API["Next.js API Routes<br/>/api/scan · /api/ingest · /api/translate-story · /api/voice-preview · /api/tts · /api/ask · /api/recall"]
-  Sarvam["Sarvam AI<br/>Bulbul v4 Flash · Sarvam 105B · Saaras v4 · Mayura v1 · Vision v1"]
-  Supabase["Supabase<br/>Postgres (RLS) · Content-Addressed Audio Bucket"]
-
-  Browser <--> API
-  API <--> Sarvam
-  API <--> Supabase
+  Reader["Reader and player"] <--> API["Next.js API routes"]
+  API <--> Sarvam["Sarvam AI"]
+  API <--> DB["Supabase Postgres"]
+  API --> Audio["Supabase Storage"]
+  Audio --> Reader
 ```
 
----
+| Sarvam model | Job | Implementation |
+| --- | --- | --- |
+| `sarvam-vision-v1` | Extract text from PDFs and page photos | [Document scanning](./src/lib/sarvam/vision.ts) |
+| `sarvam-105b-conversations` | Cast characters, write dialogue, answer questions and grade recall | [Chat](./src/lib/sarvam/llm.ts) · [Prompts](./src/lib/prompts.ts) |
+| `bulbul:v4-flash` | Voice the narrator, cast, previews and spoken replies | [Speech synthesis](./src/lib/sarvam/tts.ts) |
+| `saaras:v4` in `codemix` mode | Transcribe spoken questions and recall answers | [Speech recognition](./src/lib/sarvam/stt.ts) |
+| `mayura:v1` and `sarvam-105b-conversations` | Translate passages and adapt Hindi-English dialogue for Hinglish | [Translation](./src/lib/sarvam/translate.ts) |
 
-## Security, Privacy & Credit Protection
+The [language settings](./src/lib/languages.ts) use `en-IN`, `hi-IN`, `mr-IN` and `hinglish`. Hinglish combines Devanagari and Latin text and uses `hi-IN` for speech synthesis.
 
-- **Zero audio or upload retention**: Voice recordings are streamed to `saaras:v4` and immediately discarded; uploaded PDFs and page photos are sent to `sarvam-vision-v1` and never persisted.
-- **Content-addressed audio & translation caching**: Synthesized MP3s are cached in Supabase Storage under `sha256(model|speaker|language|pace|text)` ([`src/lib/audioCache.ts`](src/lib/audioCache.ts)), and translated chapters are cached in `segment_translations`. Cache hits are always checked before rate limits so repeat plays and language switches cost zero credits.
-- **Strict Row Level Security (RLS)**: All 6 Supabase tables (`stories`, `segments`, `recall_questions`, `usage`, `segment_translations`, `waitlist`) enforce RLS with zero public policies; only server-side service-role handlers access the database.
-- **Atomic rate limiting & global circuit breaker**: Salted SHA-256 IP hashes enforce per-visitor quotas alongside a global daily circuit breaker via an atomic Postgres RPC (`increment_usage`), sized so visitors can listen all the way through multiple 60-line chapters without stopping partway. Once triggered, live AI pauses gracefully while all pre-cached library books and cached translations stay 100% playable. A `LIVE_FEATURES=off` kill-switch and `GET /api/health` readiness endpoint are also built in.
+### Storage, privacy and usage
 
----
+- **Chapter links are shareable.** Anyone with the link can read the generated chapter. Audio files are served from a public bucket. Avoid uploading sensitive material.
+- **On this device**, the browser keeps listening progress, saved links, highlights, bookmarks, ungenerated parts and Memory Cards. Clearing site data removes them.
+- **On the server**, Kissa sends documents and voice input to Sarvam for processing. It stores generated chapters and translations in Postgres and synthesized audio in Storage. The app does not save the original uploads or microphone recordings.
+- **Access and costs.** The [schema](./supabase/schema.sql) enables row-level security on all six tables. Server routes use the service role. [Usage limits](./src/lib/rateLimit.ts) apply per visitor and across the app. The [audio cache](./src/lib/audioCache.ts) reuses clips with the same model, speaker, language, pace and text.
 
-## Project Structure
+## Run locally
 
-```text
-kissa/
-├── data/demos/                  # Curated public-domain & Indian classic demo scripts
-├── public/
-│   ├── covers/                  # Consistent clothbound typographic SVG covers for all 13 library titles
-│   ├── fillers/                 # Instant cached filler audio clips (en-IN, hi-IN)
-│   ├── samples/                 # One-click sample PDF (alice-chapter-1.pdf)
-│   ├── kissa-mark.png           # Official Kissa brand icon
-│   ├── favicon.ico              # Browser tab favicon
-│   ├── kissa-demo.gif           # Animated README product walkthrough
-│   └── kissa-launch.mp4         # 45s HD launch video with 4-language Sarvam audio
-├── scripts/
-│   ├── seed-demos.ts            # Validates, synthesizes, caches, and seeds demo books
-│   ├── prewarm-translations.ts  # Pre-warms DB translations (and optional audio) across 4 languages
-│   ├── smoke-test.ts            # End-to-end Sarvam 105B -> Bulbul v4 -> Saaras v4 check
-│   └── test-spoilers.ts         # Adversarial 20-probe spoiler boundary verification
-├── src/
-│   ├── proxy.ts                 # Enforces HTTP 404 on malformed /story/[id] URLs before streaming
-│   ├── app/
-│   │   ├── page.tsx             # Home: PDF-to-audiobook pitch, animated HeroStage, Continue Listening
-│   │   ├── listen/page.tsx      # Searchable flat-grid library with category filters
-│   │   ├── create/page.tsx      # 3-step Create Studio (PDF/Photo/Paste -> 4 Languages -> Cast)
-│   │   ├── interact/page.tsx    # Spoiler-free voice interaction showcase
-│   │   ├── cards/page.tsx       # Saved archival Memory Cards shelf & 2027 reading ledger
-│   │   ├── story/[id]/page.tsx  # Dark-stage reader, Translate menu, Ask / Director / Recall tabs
-│   │   ├── error.tsx            # Branded error boundary with recovery
-│   │   ├── not-found.tsx        # Branded 404 page
-│   │   ├── opengraph-image.tsx  # Generated 1200x630 social preview card
-│   │   ├── robots.ts            # Search crawler rules
-│   │   ├── sitemap.ts           # Sitemap covering core pages & all 13 catalog titles
-│   │   └── api/                 # Server-only route handlers (scan, ingest, translate-story, voice-preview, tts, ask, recall, stories, waitlist, health)
-│   ├── components/              # Modular UI components (HeroStage, StoryReader, LanguageMenu, DirectorPanel, MemoryCard, ContinueListeningBar, ...)
-│   ├── hooks/                   # useAudioQueue (language/voice-aware prefetching) & useRecorder
-│   └── lib/                     # Sarvam SDK wrappers, voices catalog, prompts, audioCache, rateLimit, memoryCardExport
-└── supabase/schema.sql          # Postgres schema, RLS policies, and atomic increment_usage RPC
-```
-
----
-
-## Local Setup
-
-### Prerequisites
-- Node.js 20+
-- A [Sarvam AI](https://www.sarvam.ai/) API key
-- A [Supabase](https://supabase.com/) project with a public `audio` Storage bucket
+Use Node.js 24 LTS with npm, a [Sarvam AI key](https://www.sarvam.ai/) and a [Supabase project](https://supabase.com/). If you use Node.js 22, install version 22.18 or newer.
 
 ### 1. Install dependencies
 
 ```bash
 git clone https://github.com/OmkarPujeri/kissa.git
 cd kissa
-npm install
-```
-
-### 2. Configure environment variables
-
-Copy `.env.example` to `.env.local` and fill in your server-only keys:
-
-```bash
+npm ci
 cp .env.example .env.local
 ```
 
-```env
-SARVAM_API_KEY=...
-SUPABASE_URL=...
-SUPABASE_SERVICE_ROLE_KEY=...
-IP_HASH_SALT=replace-with-random-string
-LIVE_FEATURES=on
-```
+### 2. Configure the server
 
-### 3. Initialize Supabase & seed demo books
+Set the values from [`.env.example`](./.env.example) in `.env.local`. Keep this file and the service role key private.
 
-1. Run [`supabase/schema.sql`](supabase/schema.sql) in the Supabase SQL Editor.
-2. Create a public Storage bucket named `audio`.
-3. Seed the library and pre-cache audio:
+| Variable | Value |
+| --- | --- |
+| `SARVAM_API_KEY` | Sarvam API key |
+| `SUPABASE_URL` | Project URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only service role key |
+| `IP_HASH_SALT` | A private random string used to hash visitor addresses for usage limits |
+| `LIVE_FEATURES` | `on` for live generation or `off` to pause it. The bundled home page sample still plays. |
+
+### 3. Set up the library
+
+Run [`supabase/schema.sql`](./supabase/schema.sql) in the Supabase SQL Editor. Create a public Storage bucket named `audio`.
+
+Seed the library from [`data/demos/`](./data/demos/). This command refreshes the demo records and removes retired demos. By default, Kissa generates missing speech during playback.
 
 ```bash
 npx tsx scripts/seed-demos.ts
 ```
 
-### 4. Start the development server
+To cache the library audio in advance, run `npx tsx scripts/seed-demos.ts --dry-run` to count missing clips. Then use `npx tsx scripts/seed-demos.ts --with-audio`. This uses Sarvam credits. If more than 20 clips are missing, the script requires `--yes` to proceed.
+
+### 4. Start Kissa
 
 ```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open [localhost:3000](http://localhost:3000). The [health endpoint](http://localhost:3000/api/health) reports the server configuration, database connectivity and number of seeded stories. It does not test a live Sarvam request.
 
----
+## Checks and maintenance
 
-## Scripts
+```bash
+npm run typecheck
+npm run lint
+npm run build
+npx playwright install chromium
+npm run test:ui
+```
 
-| Command | Description |
-|---|---|
-| `npm run dev` | Start Next.js 16 (Turbopack) dev server |
-| `npm run build` | Production build verification |
-| `npm run typecheck` | Strict TypeScript check (`tsc --noEmit`) |
-| `npm run lint` | Run ESLint |
-| `npm run smoke` | Live smoke test against Sarvam 105B, Bulbul v4 Flash, and Saaras v4 |
-| `npm run prewarm:translations` | Pre-warm DB-cached 4-language translations for flagship books |
-| `npx tsx scripts/test-spoilers.ts --yes` | Run adversarial 20-probe spoiler-guard verification suite |
+The [browser tests](./tests/reader.spec.ts) use the seeded Alice chapter and simulate generation, character replies and grading. They run on desktop and phone layouts. Use `PLAYWRIGHT_CHANNEL=chrome npm run test:ui` with installed Chrome, or set `KISSA_TEST_URL` to test an existing server.
 
----
+These optional commands make live requests and can use Sarvam credits.
 
-## Shipped Milestones
+| Command | Purpose |
+| --- | --- |
+| `npm run smoke` | Check chat, speech synthesis and transcription end to end |
+| `npm run prewarm:translations` | Cache translations for selected demo stories |
+| `npx tsx scripts/test-spoilers.ts --yes` | Run spoiler checks against two demo stories |
 
-See [MILESTONES.md](./MILESTONES.md) for the complete log of shipped releases across the 5-product Sarvam AI stack, caching, retention, and production hardening.
+## Project files
+
+| Path | Contents |
+| --- | --- |
+| [`src/app/`](./src/app/) | Home, library, creation, reader, [interaction guide](https://kissa-sarvam.vercel.app/interact), cards and [API routes](./src/app/api/) |
+| [`src/components/`](./src/components/) · [`src/hooks/`](./src/hooks/) | Reader, page turns, audio queue and recording controls |
+| [`src/lib/`](./src/lib/) | Sarvam clients, catalog, caching, browser storage and usage limits |
+| [`public/samples/`](./public/samples/) | The [sample chapter PDF](./public/samples/alice-chapter-1.pdf) and voice clips |
+| [`public/kissa-launch.mp4`](./public/kissa-launch.mp4) · [`poster`](./public/kissa-launch.jpg) | Launch video and README cover |
+| [`scripts/`](./scripts/) | Seeding, translation caching and live checks |
+
+The White Rabbit illustration is [John Tenniel’s public-domain engraving](https://commons.wikimedia.org/wiki/File:Down_the_Rabbit_Hole.png). See [Milestones](./MILESTONES.md) for the release history.

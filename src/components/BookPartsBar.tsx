@@ -58,7 +58,7 @@ export function BookPartsBar({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           text: part.text,
-          title: `${book.title} (${part.label})`,
+          title: `${book.title} (${part.label})`.slice(0,120),
           language: book.language,
           knownCharacters: book.characters,
         }),

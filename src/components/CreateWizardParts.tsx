@@ -6,9 +6,9 @@ import type { LanguageCode } from "@/lib/schema";
 export type SourceMode = "pdf" | "paste" | "sample";
 
 const MODES: Array<{ value: SourceMode; label: string }> = [
-  { value: "pdf", label: "Upload PDF / Photo" },
-  { value: "paste", label: "Paste Text" },
-  { value: "sample", label: "Try Sample Chapter" },
+  { value: "pdf", label: "PDF or photo" },
+  { value: "paste", label: "Paste text" },
+  { value: "sample", label: "Sample" },
 ];
 
 export function SourceModeTabs({
@@ -22,7 +22,7 @@ export function SourceModeTabs({
 }) {
   return (
     <div
-      className="grid grid-cols-1 gap-1.5 rounded-xl border border-border bg-paper/75 p-1.5 sm:grid-cols-3"
+      className="grid grid-cols-3 gap-1 rounded-full bg-paper-elevated p-1"
       role="group"
       aria-label="Source material"
     >
@@ -36,10 +36,8 @@ export function SourceModeTabs({
             disabled={disabled}
             onClick={() => onChange(item.value)}
             className={[
-              "h-10 rounded-lg px-3 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50",
-              selected
-                ? "bg-accent font-semibold text-accent-ink"
-                : "text-muted hover:bg-surface hover:text-ink",
+              "h-11 rounded-full px-1 text-xs sm:text-sm font-medium transition-colors cursor-pointer disabled:opacity-50",
+              selected ? "bg-surface text-ink shadow-xs" : "text-muted hover:text-ink",
             ].join(" ")}
           >
             {item.label}
@@ -60,7 +58,7 @@ export function LanguageCardGrid({
   disabled?: boolean;
 }) {
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" role="group" aria-label="Output language">
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Output language">
       {LANGUAGES.map((lang) => {
         const selected = lang.code === value;
         return (
@@ -71,38 +69,20 @@ export function LanguageCardGrid({
             disabled={disabled}
             onClick={() => onChange(lang.code)}
             className={[
-              "group rounded-xl border p-4 text-left transition-all cursor-pointer disabled:opacity-50",
+              "rounded-xl border p-4 text-left transition-colors cursor-pointer disabled:opacity-50",
               selected
-                ? "border-accent bg-accent-soft"
-                : "border-border-strong bg-paper/60 hover:-translate-y-0.5 hover:border-ink/35",
+                ? "border-accent bg-accent text-accent-ink"
+                : "border-border bg-paper hover:border-border-strong",
             ].join(" ")}
           >
-            <span className="flex items-start justify-between gap-3">
-              <span>
-                <span className="block font-story text-[24px] leading-none text-ink">
-                  {lang.nativeLabel}
-                </span>
-                <span className="mt-1.5 block font-mono text-[10px] uppercase tracking-[0.08em] text-muted">
-                  {lang.label} · {lang.tag}
-                </span>
-              </span>
-              <span
-                aria-hidden="true"
-                className={[
-                  "mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border",
-                  selected
-                    ? "border-accent bg-accent text-accent-ink"
-                    : "border-border-strong bg-surface",
-                ].join(" ")}
-              >
-                {selected ? (
-                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
-                ) : null}
-              </span>
+            <span className="block font-story text-[21px] leading-none">{lang.nativeLabel}</span>
+            <span className="mt-2 block text-xs">
+              {lang.code === "hinglish"
+                ? "Hindi + English"
+                : lang.code === "en-IN"
+                  ? "Indian English"
+                  : lang.label}
             </span>
-            <span className="mt-3 block text-sm leading-[1.55] text-muted">{lang.blurb}</span>
           </button>
         );
       })}
@@ -118,69 +98,18 @@ export function StepHeading({
 }: {
   number: string;
   title: string;
-  hint: string;
+  hint?: string;
   id?: string;
 }) {
   return (
-    <div className="mb-4 flex items-start gap-3">
-      <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent-soft font-mono text-[11px] font-semibold text-accent ring-1 ring-accent/35">
-        {number}
-      </span>
+    <div className="mb-4 flex items-baseline gap-3">
+      <span className="font-mono text-[13px] font-medium text-ink-muted tabular-nums">{number}.</span>
       <div>
-        <h2 id={id} className="font-story text-[26px] leading-none text-ink">
+        <h2 id={id} className="font-story text-[26px] leading-tight text-ink">
           {title}
         </h2>
-        <p className="mt-1.5 text-sm text-muted">{hint}</p>
+        {hint && <p className="mt-1 text-sm text-muted">{hint}</p>}
       </div>
     </div>
-  );
-}
-
-const STEPS = [
-  "Extracting text",
-  "Detecting characters",
-  "Casting voices",
-  "Ready to listen",
-];
-
-export function GenerationStepper({ active }: { active: number }) {
-  return (
-    <ol className="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Generation progress">
-      {STEPS.map((label, idx) => {
-        const done = idx < active;
-        const current = idx === active;
-        return (
-          <li
-            key={label}
-            aria-current={current ? "step" : undefined}
-            className={[
-              "rounded-xl border px-3 py-2.5",
-              done || current
-                ? "border-border-strong bg-paper-elevated"
-                : "border-border bg-paper/55",
-            ].join(" ")}
-          >
-            <span className="flex items-center gap-2">
-              <span
-                aria-hidden="true"
-                className={[
-                  "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-mono text-[10px] font-semibold",
-                  done
-                    ? "bg-teal text-paper"
-                    : current
-                      ? "bg-accent text-accent-ink"
-                      : "border border-border-strong text-muted",
-                ].join(" ")}
-              >
-                {done ? "✓" : idx + 1}
-              </span>
-              <span className={["text-xs font-medium", current ? "text-ink" : "text-muted"].join(" ")}>
-                {label}
-              </span>
-            </span>
-          </li>
-        );
-      })}
-    </ol>
   );
 }

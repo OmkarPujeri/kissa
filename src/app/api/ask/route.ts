@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSupabaseAdmin } from "@/lib/db";
 import { toSarvamLanguageCode } from "@/lib/languages";
-import { buildAskMessages } from "@/lib/prompts";
+import { buildAskMessages, buildRecapMessages } from "@/lib/prompts";
 import {
   checkAndIncrementUsage,
   globalBreakerMessage,
@@ -23,6 +23,7 @@ const ALLOWED_AUDIO_PREFIXES = ["audio/", "video/mp4", "video/webm"];
 const AskFieldsSchema = z.object({
   storyId: z.uuid(),
   index: z.coerce.number().int().min(0).max(200),
+  mode: z.enum(["ask", "recap"]).optional(),
   characterId: z.string().min(1).max(60).optional(),
   text: z.string().trim().min(1).max(500).optional(),
   language: LanguageCodeSchema.optional(),
@@ -67,9 +68,11 @@ export async function POST(req: Request) {
   const rawLang = formData.get("language");
   const rawSpeaker = formData.get("speaker");
   const rawPace = formData.get("pace");
+  const rawMode = formData.get("mode");
   const parsed = AskFieldsSchema.safeParse({
     storyId: formData.get("storyId"),
     index: formData.get("index"),
+    mode: typeof rawMode === "string" && rawMode.trim().length > 0 ? rawMode : undefined,
     characterId: formData.get("characterId") || undefined,
     text: typeof rawText === "string" && rawText.trim().length > 0 ? rawText : undefined,
     language: typeof rawLang === "string" && rawLang.trim().length > 0 ? rawLang : undefined,
@@ -84,10 +87,11 @@ export async function POST(req: Request) {
     );
   }
 
+  const isRecap = parsed.data.mode === "recap";
   const audioEntry = formData.get("audio");
   const audioFile = audioEntry instanceof Blob && audioEntry.size > 0 ? audioEntry : null;
 
-  if (!audioFile && !parsed.data.text) {
+  if (!isRecap && !audioFile && !parsed.data.text) {
     return NextResponse.json(
       { error: "Ask a question by holding the mic or typing it first." },
       { status: 400 },
@@ -154,9 +158,13 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Story has no lines at that position." }, { status: 404 });
     }
 
-    // Choose character: explicit choice, else most recent non-narrator speaker, else narrator.
+    // Choose character: recap always uses narrator; otherwise explicit choice,
+    // else most recent non-narrator speaker, else narrator.
     let character: Character | undefined;
-    if (parsed.data.characterId) {
+    if (isRecap) {
+      character =
+        story.characters.find((c) => c.id === "narrator") ?? story.characters[0];
+    } else if (parsed.data.characterId) {
       character = story.characters.find((c) => c.id === parsed.data.characterId);
     }
     if (!character) {
@@ -174,9 +182,9 @@ export async function POST(req: Request) {
     }
 
     // 1. Transcribe spoken question (never stored anywhere).
-    let question = parsed.data.text ?? "";
+    let question = isRecap ? "Catch me up" : (parsed.data.text ?? "");
     let sttMs = 0;
-    if (audioFile) {
+    if (!isRecap && audioFile) {
       const tStt = Date.now();
       const ext = audioFile.type.includes("mp4") ? "mp4" : "webm";
       const stt = await transcribeAudio({
@@ -194,17 +202,23 @@ export async function POST(req: Request) {
       }
     }
 
-    // 2. Generate spoiler-safe in-character reply using ONLY lines 0..index,
+    // 2. Generate spoiler-safe reply or recap using ONLY lines 0..index,
     // replying in the listener's active language (if switched mid-chapter).
     const activeLanguage: LanguageCode = parsed.data.language ?? story.language;
     const tLlm = Date.now();
-    const messages = buildAskMessages({
-      character,
-      characters: story.characters,
-      language: activeLanguage,
-      segmentsUpToPause,
-      question,
-    });
+    const messages = isRecap
+      ? buildRecapMessages({
+          characters: story.characters,
+          language: activeLanguage,
+          segmentsUpToPause,
+        })
+      : buildAskMessages({
+          character,
+          characters: story.characters,
+          language: activeLanguage,
+          segmentsUpToPause,
+          question,
+        });
 
     const llm = await chatCompletion({
       model: "sarvam-105b-conversations",

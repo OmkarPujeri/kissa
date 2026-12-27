@@ -1,11 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSupabaseAdmin } from "@/lib/db";
-import {
-  checkAndIncrementUsage,
-  globalBreakerMessage,
-  isLiveFeaturesEnabled,
-} from "@/lib/rateLimit";
+import { checkAndIncrementUsage, globalBreakerMessage, isLiveFeaturesEnabled } from "@/lib/rateLimit";
 import { SarvamError } from "@/lib/sarvam/client";
 import { translateSegments } from "@/lib/sarvam/translate";
 import { LanguageCodeSchema, type LanguageCode } from "@/lib/schema";
@@ -14,6 +10,7 @@ export const maxDuration = 60;
 
 const TranslateRequestSchema = z.object({
   storyId: z.uuid(),
+  scope: z.enum(["story", "questions"]).default("story"),
   targetLanguage: LanguageCodeSchema,
 });
 
@@ -47,16 +44,18 @@ export async function POST(req: Request) {
   try {
     const supabase = getSupabaseAdmin();
     const [storyRes, segRes] = await Promise.all([
-      supabase
-        .from("stories")
-        .select("id, language")
-        .eq("id", parsed.data.storyId)
-        .maybeSingle(),
-      supabase
-        .from("segments")
-        .select("id, idx, text")
-        .eq("story_id", parsed.data.storyId)
-        .order("idx", { ascending: true }),
+      supabase.from("stories").select("id, language").eq("id", parsed.data.storyId).maybeSingle(),
+      parsed.data.scope === "questions"
+        ? supabase
+            .from("recall_questions")
+            .select("id, idx:position, text:question")
+            .eq("story_id", parsed.data.storyId)
+            .order("position", { ascending: true })
+        : supabase
+            .from("segments")
+            .select("id, idx, text")
+            .eq("story_id", parsed.data.storyId)
+            .order("idx", { ascending: true }),
     ]);
 
     if (storyRes.error) throw new Error(storyRes.error.message);
@@ -79,22 +78,23 @@ export async function POST(req: Request) {
     // Check DB translation cache first so repeat switches cost zero Sarvam credits
     // and keep working even when live features or daily breakers are paused.
     const cachedMap = new Map<string, string>();
-    try {
-      const { data: cachedRows, error: cacheErr } = await supabase
-        .from("segment_translations")
-        .select("segment_id, text")
-        .eq("story_id", story.id)
-        .eq("language", parsed.data.targetLanguage);
+    if (parsed.data.scope === "story") {
+      try {
+        const { data: cachedRows, error: cacheErr } = await supabase
+          .from("segment_translations")
+          .select("segment_id, text")
+          .eq("story_id", story.id)
+          .eq("language", parsed.data.targetLanguage);
 
-      if (!cacheErr && Array.isArray(cachedRows)) {
-        for (const row of cachedRows as Array<{ segment_id: string; text: string }>) {
-          cachedMap.set(row.segment_id, row.text);
+        if (!cacheErr && Array.isArray(cachedRows)) {
+          for (const row of cachedRows as Array<{ segment_id: string; text: string }>) {
+            cachedMap.set(row.segment_id, row.text);
+          }
         }
+      } catch {
+        // Gracefully continue if segment_translations table has not been created yet.
       }
-    } catch {
-      // Gracefully continue if segment_translations table has not been created yet.
     }
-
     if (segments.length > 0 && segments.every((s) => cachedMap.has(s.id))) {
       return NextResponse.json({
         targetLanguage: parsed.data.targetLanguage,
@@ -105,7 +105,9 @@ export async function POST(req: Request) {
 
     if (!isLiveFeaturesEnabled()) {
       return NextResponse.json(
-        { error: "Live language switching is paused right now. Original cached audio still plays normally." },
+        {
+          error: "Live language switching is paused right now. Original cached audio still plays normally.",
+        },
         { status: 503 },
       );
     }
@@ -135,7 +137,7 @@ export async function POST(req: Request) {
     }
 
     // Persist newly translated segments in Supabase for future visitors.
-    if (newlyTranslated.length > 0) {
+    if (parsed.data.scope === "story" && newlyTranslated.length > 0) {
       try {
         await supabase.from("segment_translations").upsert(
           newlyTranslated.map((item) => ({

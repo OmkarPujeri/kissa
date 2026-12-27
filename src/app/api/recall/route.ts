@@ -12,7 +12,7 @@ import { SarvamError } from "@/lib/sarvam/client";
 import { chatCompletion } from "@/lib/sarvam/llm";
 import { transcribeAudio } from "@/lib/sarvam/stt";
 import { synthesizeSpeech } from "@/lib/sarvam/tts";
-import type { Character, LanguageCode } from "@/lib/schema";
+import { LanguageCodeSchema, type Character, type LanguageCode } from "@/lib/schema";
 import { resolveVoice } from "@/lib/voices";
 
 export const maxDuration = 60;
@@ -22,6 +22,7 @@ const ALLOWED_AUDIO_PREFIXES = ["audio/", "video/mp4", "video/webm"];
 
 const RecallFieldsSchema = z.object({
   questionId: z.uuid(),
+  language: LanguageCodeSchema.optional(),
   text: z.string().trim().min(1).max(1000).optional(),
 });
 
@@ -89,6 +90,7 @@ export async function POST(req: Request) {
   const rawText = formData.get("text");
   const parsed = RecallFieldsSchema.safeParse({
     questionId: formData.get("questionId"),
+    language: formData.get("language") ?? undefined,
     text: typeof rawText === "string" && rawText.trim().length > 0 ? rawText : undefined,
   });
 
@@ -166,6 +168,7 @@ export async function POST(req: Request) {
     }
 
     const story = storyData as StoryRow;
+    const language = parsed.data.language ?? story.language;
 
     // 1. Transcribe spoken answer (never stored).
     let answerText = parsed.data.text ?? "";
@@ -192,7 +195,7 @@ export async function POST(req: Request) {
     const tLlm = Date.now();
     const messages = buildRecallMessages({
       storyTitle: story.title,
-      language: story.language,
+      language,
       question: q.question,
       keyPoints: Array.isArray(q.key_points) ? q.key_points : [],
       userAnswer: answerText,
@@ -223,10 +226,10 @@ export async function POST(req: Request) {
     const tTts = Date.now();
     const narrator =
       story.characters.find((c) => c.id === "narrator") ?? story.characters[0];
-    const speaker = resolveVoice(narrator, story.language);
+    const speaker = resolveVoice(narrator, language);
     const speech = await synthesizeSpeech({
       text: cleanReply,
-      languageCode: toSarvamLanguageCode(story.language),
+      languageCode: toSarvamLanguageCode(language),
       speaker,
       pace: 1.0,
     });

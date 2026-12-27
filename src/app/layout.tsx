@@ -1,17 +1,26 @@
 import type { Metadata, Viewport } from "next";
 import {
-  DM_Mono,
-  Fraunces,
+  IBM_Plex_Mono,
   Inter,
+  JetBrains_Mono,
+  Newsreader,
   Tiro_Devanagari_Hindi,
 } from "next/font/google";
-import { NightSky } from "@/components/NightSky";
 import "./globals.css";
+import "./reader.css";
 
-const fraunces = Fraunces({
+const newsreader = Newsreader({
   subsets: ["latin"],
   style: ["normal", "italic"],
-  variable: "--font-fraunces",
+  variable: "--font-newsreader",
+  display: "swap",
+});
+
+const ibmPlexMono = IBM_Plex_Mono({
+  weight: ["400", "500"],
+  style: ["normal", "italic"],
+  subsets: ["latin"],
+  variable: "--font-ibm-plex-mono",
   display: "swap",
 });
 
@@ -21,10 +30,10 @@ const inter = Inter({
   display: "swap",
 });
 
-const dmMono = DM_Mono({
+const jetbrainsMono = JetBrains_Mono({
   weight: ["400", "500"],
   subsets: ["latin"],
-  variable: "--font-dm-mono",
+  variable: "--font-jetbrains-mono",
   display: "swap",
 });
 
@@ -41,11 +50,11 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://kissa-sarvam.verce
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Kissa: Create, listen to, and talk with multi-voice audiobooks",
+    default: "Kissa · Audiobooks you can talk to",
     template: "%s · Kissa",
   },
   description:
-    "Create full-cast audiobooks in English, Hindi, Hinglish, and Marathi. Listen with every character in their own voice, and pause anytime to talk to the story without spoilers.",
+    "Full-cast interactive audiobooks in English, Hindi, Hinglish, and Marathi. Listen with distinct character voices, pause to ask without spoilers, and remember what you read.",
   openGraph: {
     type: "website",
     url: SITE_URL,
@@ -72,20 +81,19 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   viewportFit: "cover",
-  themeColor: "#08111E",
+  themeColor: "#FAF9F6",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${fraunces.variable} ${inter.variable} ${dmMono.variable} ${tiro.variable} h-full`}
+      className={`${newsreader.variable} ${ibmPlexMono.variable} ${inter.variable} ${jetbrainsMono.variable} ${tiro.variable} h-full`}
     >
       <body className="relative flex min-h-full flex-col bg-paper text-ink">
-        <NightSky />
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-accent focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-accent-ink"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-accent focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-accent-ink"
         >
           Skip to content
         </a>

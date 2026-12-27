@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { ImageResponse } from "next/og";
 
 export const alt =
-  "Kissa — Turn any book, PDF, or chapter into a full-cast audiobook in 4 languages, and talk back without spoilers.";
+  "Kissa — Audiobooks you can talk to. Full-cast audiobooks in 4 languages with spoiler-free voice Q&A and Memory Cards.";
 export const size = {
   width: 1200,
   height: 630,
@@ -24,10 +24,10 @@ export default async function OpenGraphImage() {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "64px 72px",
-          background:
-            "radial-gradient(circle at 82% 18%, rgba(244, 201, 93, 0.22), transparent 46%), radial-gradient(circle at 18% 88%, rgba(96, 165, 250, 0.16), transparent 45%), #08111E",
-          color: "#F4EFE6",
-          fontFamily: "system-ui, -apple-system, sans-serif",
+          background: "#FAF9F6",
+          color: "#1A1918",
+          fontFamily: "Georgia, serif",
+          borderTop: "8px solid #1A1918",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
@@ -35,11 +35,11 @@ export default async function OpenGraphImage() {
             <img
               src={markSrc}
               alt="Kissa logo"
-              width={64}
-              height={64}
-              style={{ borderRadius: 16 }}
+              width={56}
+              height={56}
+              style={{ borderRadius: 14 }}
             />
-            <span style={{ fontSize: 44, fontWeight: 700, letterSpacing: "-0.03em" }}>
+            <span style={{ fontSize: 42, fontWeight: 500, letterSpacing: "-0.025em" }}>
               kissa
             </span>
           </div>
@@ -48,14 +48,13 @@ export default async function OpenGraphImage() {
             style={{
               display: "flex",
               alignItems: "center",
-              gap: 10,
               padding: "10px 20px",
               borderRadius: 999,
-              border: "1px solid rgba(244, 201, 93, 0.35)",
-              background: "rgba(244, 201, 93, 0.1)",
-              color: "#F4C95D",
-              fontSize: 20,
-              fontWeight: 600,
+              border: "1px solid #E6E2D8",
+              background: "#F2EFE9",
+              color: "#5C5852",
+              fontSize: 19,
+              fontFamily: "system-ui, sans-serif",
             }}
           >
             Powered by Sarvam AI
@@ -66,47 +65,58 @@ export default async function OpenGraphImage() {
           <div
             style={{
               fontSize: 64,
-              fontWeight: 700,
+              fontWeight: 500,
               lineHeight: 1.08,
-              letterSpacing: "-0.03em",
-              color: "#F4EFE6",
+              letterSpacing: "-0.025em",
+              color: "#1A1918",
             }}
           >
-            Full-cast audiobooks you can actually talk to.
+            Audiobooks you can talk to.
           </div>
           <div
             style={{
-              fontSize: 28,
-              lineHeight: 1.4,
-              color: "#A9B5C7",
+              fontSize: 27,
+              lineHeight: 1.45,
+              color: "#5C5852",
+              fontFamily: "system-ui, sans-serif",
             }}
           >
-            Turn any PDF, book page, or chapter into multi-voice performances in English, Hindi,
-            Hinglish, and Marathi — with spoiler-free voice Q&A and Memory Cards.
+            Read along with a full cast. Pause to ask a character a question without spoiling the story.
           </div>
         </div>
 
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <div style={{ display: "flex", gap: 12 }}>
-            {["English", "Hindi", "Marathi", "Hinglish"].map((lang) => (
+          <div style={{ display: "flex", gap: 12, fontFamily: "system-ui, sans-serif" }}>
+            {[
+              { label: "English", bg: "rgba(253, 230, 138, 0.6)" },
+              { label: "Hindi", bg: "rgba(186, 230, 253, 0.6)" },
+              { label: "Marathi", bg: "rgba(251, 207, 232, 0.6)" },
+              { label: "Hinglish", bg: "rgba(187, 247, 208, 0.6)" },
+            ].map((lang) => (
               <div
-                key={lang}
+                key={lang.label}
                 style={{
                   display: "flex",
                   padding: "10px 20px",
                   borderRadius: 999,
-                  border: "1px solid rgba(255, 255, 255, 0.14)",
-                  background: "rgba(17, 29, 48, 0.85)",
-                  fontSize: 20,
-                  color: "#E2E8F0",
+                  background: lang.bg,
+                  fontSize: 19,
+                  color: "#1A1918",
+                  fontWeight: 500,
                 }}
               >
-                {lang}
+                {lang.label}
               </div>
             ))}
           </div>
 
-          <div style={{ fontSize: 22, color: "#F4C95D", fontWeight: 600 }}>
+          <div
+            style={{
+              fontSize: 20,
+              color: "#1A1918",
+              fontFamily: "monospace",
+            }}
+          >
             kissa-sarvam.vercel.app
           </div>
         </div>

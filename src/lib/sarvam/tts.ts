@@ -8,6 +8,9 @@ export interface SynthesizeSpeechInput {
   languageCode: SarvamLanguageCode;
   speaker: string;
   pace?: number;
+  pitch?: number;
+  loudness?: number;
+  temperature?: number;
   model?: string;
 }
 
@@ -22,6 +25,9 @@ export async function synthesizeSpeech({
   languageCode,
   speaker,
   pace = 1.0,
+  pitch,
+  loudness,
+  temperature,
   model = "bulbul:v4-flash",
 }: SynthesizeSpeechInput): Promise<SynthesizeSpeechResult> {
   if (text.length > MAX_CHARS) {
@@ -37,6 +43,9 @@ export async function synthesizeSpeech({
       model,
       speaker,
       pace,
+      pitch,
+      loudness,
+      temperature,
       output_audio_codec: "mp3",
     }),
   });

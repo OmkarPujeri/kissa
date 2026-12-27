@@ -1,16 +1,16 @@
 import { createHash } from "node:crypto";
 import { AUDIO_BUCKET, getSupabaseAdmin } from "./db";
-import { synthesizeSpeech } from "./sarvam/tts";
-import type { SarvamLanguageCode } from "./schema";
+import bundled from "../../data/performances.json";
+import { synthesizeSpeech, type SynthesizeSpeechInput } from "./sarvam/tts";
 
 export const DEFAULT_TTS_MODEL = "bulbul:v4-flash";
 
-export interface AudioCacheKeyInput {
-  model?: string;
-  speaker: string;
-  languageCode: SarvamLanguageCode;
-  pace: number;
-  text: string;
+export type AudioCacheKeyInput = SynthesizeSpeechInput & { pace: number };
+const bundledHashes = new Set<string>(bundled);
+
+export function bundledAudioUrl(input: AudioCacheKeyInput) {
+  const hash = computeAudioHash(input);
+  return bundledHashes.has(hash) ? `/audio/${hash}.mp3` : null;
 }
 
 export function computeAudioHash({
@@ -18,9 +18,15 @@ export function computeAudioHash({
   speaker,
   languageCode,
   pace,
+  pitch,
+  loudness,
+  temperature,
   text,
 }: AudioCacheKeyInput): string {
-  const normalized = [model, speaker, languageCode, pace.toFixed(2), text.trim()].join("|");
+  // Leave legacy keys byte-for-byte intact, including prewarmed translations.
+  const normalized = pitch === undefined && loudness === undefined && temperature === undefined
+    ? [model, speaker, languageCode, pace.toFixed(2), text.trim()].join("|")
+    : JSON.stringify(["directed-v1", model, speaker, languageCode, pace, pitch, loudness, temperature, text.trim()]);
   return createHash("sha256").update(normalized, "utf8").digest("hex");
 }
 
@@ -51,6 +57,7 @@ export async function getCachedAudioIfExists(
 ): Promise<GetOrCreateAudioResult | null> {
   const model = input.model ?? DEFAULT_TTS_MODEL;
   const hash = computeAudioHash({ ...input, model });
+  if (bundledHashes.has(hash)) return { audioUrl: `/audio/${hash}.mp3`, cacheHit: true, hash };
   const objectPath = `${hash}.mp3`;
   const publicUrl = getPublicAudioUrl(objectPath);
 
@@ -63,19 +70,19 @@ export async function getCachedAudioIfExists(
 export async function getOrCreateCachedAudio(
   input: AudioCacheKeyInput,
 ): Promise<GetOrCreateAudioResult> {
-  const cached = await getCachedAudioIfExists(input);
-  if (cached) return cached;
+  return (await getCachedAudioIfExists(input)) ?? createCachedAudio(input);
+}
 
+// Use after the cache lookup and live-generation quota check have both run.
+export async function createCachedAudio(input: AudioCacheKeyInput): Promise<GetOrCreateAudioResult> {
   const model = input.model ?? DEFAULT_TTS_MODEL;
   const hash = computeAudioHash({ ...input, model });
   const objectPath = `${hash}.mp3`;
   const publicUrl = getPublicAudioUrl(objectPath);
 
   const speech = await synthesizeSpeech({
+    ...input,
     text: input.text.trim(),
-    languageCode: input.languageCode,
-    speaker: input.speaker,
-    pace: input.pace,
     model,
   });
 

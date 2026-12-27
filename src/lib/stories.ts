@@ -1,5 +1,10 @@
+import { bundledAudioUrl } from "./audioCache";
+import { getCatalogEntry } from "./catalog";
+import { directedCharacters, scores } from "./demoDirection";
+import { inferDelivery, speechInput, type RecordedCharacter } from "./performance";
+import { castVoices } from "./voices";
 import { getSupabaseAdmin } from "./db";
-import type { Character, LanguageCode } from "./schema";
+import { CharacterSchema, DeliverySchema, type LanguageCode } from "./schema";
 import type { RecallQuestionPublic, SegmentItem, StoryDetail, StorySummary } from "./types";
 
 interface StoryRow {
@@ -7,7 +12,7 @@ interface StoryRow {
   title: string;
   language: LanguageCode;
   is_demo: boolean;
-  characters: Character[];
+  characters: RecordedCharacter[];
   created_at: string;
 }
 
@@ -99,16 +104,29 @@ export async function getStoryById(id: string): Promise<StoryDetail | null> {
   if (segRes.error) throw new Error(`Failed to load segments: ${segRes.error.message}`);
   if (qRes.error) throw new Error(`Failed to load recall questions: ${qRes.error.message}`);
 
-  const segments: SegmentItem[] = ((segRes.data ?? []) as SegmentRow[]).map((seg) => ({
-    id: seg.id,
-    storyId: seg.story_id,
-    idx: seg.idx,
-    speakerId: seg.speaker_id,
-    text: seg.text,
-    pace: seg.pace,
-    pauseAfterMs: seg.pause_after_ms,
-    audioUrl: seg.audio_url,
-  }));
+  const slug = s.is_demo ? getCatalogEntry(s.id)?.slug : undefined;
+  const score = slug ? scores[slug] : undefined;
+  const characters = directedCharacters(s.characters.map((ch) => CharacterSchema.parse(ch)), slug);
+  const cast = castVoices(characters, s.language, true);
+  const segments: SegmentItem[] = ((segRes.data ?? []) as SegmentRow[]).map((seg) => {
+    const actor = s.characters.find((ch) => ch.id === seg.speaker_id);
+    const direction = score?.lines[seg.idx] ?? DeliverySchema.safeParse(actor?.readings?.[seg.idx]).data ?? inferDelivery(seg.text);
+    const expressiveUrl = score ? bundledAudioUrl(
+      speechInput(seg.text, s.language, cast[seg.speaker_id], seg.pace, direction),
+    ) : null;
+    return {
+      id: seg.id,
+      storyId: seg.story_id,
+      idx: seg.idx,
+      speakerId: seg.speaker_id,
+      text: seg.text,
+      pace: seg.pace,
+      pauseAfterMs: seg.pause_after_ms,
+      audioUrl: seg.audio_url,
+      direction,
+      expressiveUrl,
+    };
+  });
 
   const recallQuestions: RecallQuestionPublic[] = ((qRes.data ?? []) as RecallQuestionRow[]).map((q) => ({
     id: q.id,
@@ -121,7 +139,10 @@ export async function getStoryById(id: string): Promise<StoryDetail | null> {
     title: s.title,
     language: s.language,
     isDemo: s.is_demo,
-    characters: s.characters,
+    slug,
+    characters,
+    defaultExpressive: s.characters.some((ch) => ch.readings) ||
+      (segments.length > 0 && segments.every((seg) => seg.expressiveUrl)),
     segments,
     recallQuestions,
     createdAt: s.created_at,

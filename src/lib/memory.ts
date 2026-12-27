@@ -1,3 +1,4 @@
+import type { Delivery } from "./performance";
 import type { Character, LanguageCode } from "./schema";
 
 const POSITION_PREFIX = "kissa:position:";
@@ -18,6 +19,8 @@ export interface ReaderSession {
   activeLanguage: LanguageCode;
   voiceOverrides: Record<string, string>;
   paceOverrides: Record<string, number>;
+  expressive?: boolean;
+  deliveryOverrides?: Record<string, Delivery>;
   updatedAt: string;
 }
 
